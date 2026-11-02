@@ -26,3 +26,27 @@ class Dense:
         self.grad_weights = self.inputs.T @ grad_output
         self.grad_biases = grad_output.sum(axis=0)
         return grad_output @ self.weights.T
+
+    def parameters(self):
+        return [(self.weights, self.grad_weights), (self.biases, self.grad_biases)]
+
+
+class Dropout:
+    def __init__(self, rate, rng):
+        if not 0 <= rate < 1:
+            raise ValueError(f"dropout rate must be in [0, 1), got {rate}")
+        self.rate = rate
+        self.rng = rng
+        self.training = False
+
+    def forward(self, inputs):
+        if not self.training:
+            return inputs
+        keep = 1.0 - self.rate
+        self.mask = (self.rng.random(inputs.shape) < keep).astype(inputs.dtype) / keep
+        return inputs * self.mask
+
+    def backward(self, grad_output):
+        if not self.training:
+            return grad_output
+        return grad_output * self.mask

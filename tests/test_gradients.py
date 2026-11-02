@@ -8,7 +8,8 @@ from my_torch.network import Network
 
 SEED = 0
 STEP = 1e-6
-TOLERANCE = 1e-6
+RTOL = 1e-6
+ATOL = 1e-8
 
 
 def numeric_grad(compute, values):
@@ -22,10 +23,6 @@ def numeric_grad(compute, values):
         values[index] = old
         grad[index] = (plus - minus) / (2 * STEP)
     return grad
-
-
-def relative_error(a, b):
-    return np.max(np.abs(a - b) / np.maximum(1e-12, np.abs(a) + np.abs(b)))
 
 
 def dense(input_size, output_size, rng):
@@ -52,7 +49,7 @@ class TestActivations(unittest.TestCase):
                 act.forward(inputs)
                 analytic = act.backward(weights)
                 numeric = numeric_grad(compute, inputs)
-                self.assertLess(relative_error(analytic, numeric), TOLERANCE)
+                np.testing.assert_allclose(analytic, numeric, rtol=RTOL, atol=ATOL)
 
 
 class TestNetwork(unittest.TestCase):
@@ -62,7 +59,7 @@ class TestNetwork(unittest.TestCase):
 
         compute()
         grad_inputs = network.backward()
-        self.assertLess(relative_error(grad_inputs, numeric_grad(compute, inputs)), TOLERANCE)
+        np.testing.assert_allclose(grad_inputs, numeric_grad(compute, inputs), rtol=RTOL, atol=ATOL)
         for i, layer in enumerate(network.layers):
             if not isinstance(layer, Dense):
                 continue
@@ -72,7 +69,7 @@ class TestNetwork(unittest.TestCase):
                     network.backward()
                     analytic = getattr(layer, f"grad_{name}").copy()
                     numeric = numeric_grad(compute, getattr(layer, name))
-                    self.assertLess(relative_error(analytic, numeric), TOLERANCE)
+                    np.testing.assert_allclose(analytic, numeric, rtol=RTOL, atol=ATOL)
 
     def test_cross_entropy(self):
         rng = np.random.default_rng(SEED)
