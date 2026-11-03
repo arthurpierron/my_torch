@@ -128,7 +128,15 @@ Chaque section répond à une question, donne le résultat chiffré et la conclu
 - Optimiseur : Adam, lr 0,001. Un lr 10 fois plus petit apprend trop lentement, 10 fois plus grand n'apporte rien.
 - Batch : 256. Compromis entre vitesse (moins de pas par époque) et qualité ; les essais aléatoires ne montrent pas de taille clairement meilleure.
 - Régularisation : dropout 0,2 + L2 0,0001 + early stopping (patience 5). Sans eux, 99,3 % sur le train contre 70,7 % en validation sur 20 % des données.
-- Époques : 30 actuellement. Le réseau progresse encore à l'époque 30 : plus d'époques est la prochaine piste, l'early stopping arrêtera au bon moment.
+- Époques : 100 au maximum, l'early stopping décide. Le réseau progressait encore à l'époque 30 ; avec 100, il s'arrête seul à l'époque 51 (meilleure époque 46).
+
+## Réseau livré
+
+- `my_torch_network_full.nn` : configuration retenue, jusqu'à 100 époques, arrêt automatique à l'époque 51 (10 minutes).
+- Reproduire : `./my_torch_generator configs/basic_network.conf 1` puis `python3 scripts/train.py basic_network_1.nn --save my_torch_network_full.nn --history benchmarks/final_history.csv`.
+- Validation : loss 0,280 et 88,7 % d'accuracy, contre 0,294 et 88,1 % pour la baseline à 30 époques. C'est sur ce critère que le réseau a remplacé la baseline.
+- Test (évalué une seule fois, après le choix) : 88,5 % d'accuracy, macro-F1 0,867 (baseline : 87,9 % et 0,861). Fichiers : `benchmarks/final_history.csv`, `benchmarks/final_test.json`.
+- Diagnostic : à la meilleure époque, 88,3 % sur le train et 88,7 % en validation. Le réseau ne sur-apprend pas, il plafonne : le gain viendra d'un réseau plus grand ou d'un meilleur encodage, pas de plus d'époques ni de plus de régularisation.
 
 ## Si c'était à refaire
 
