@@ -21,5 +21,6 @@ re:	fclean all
 
 tests_run:
 	python3 -m unittest tests/test_*.py
+	bash tests/functional.sh
 
 .PHONY:	all clean fclean re tests_run
