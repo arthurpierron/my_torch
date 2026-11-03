@@ -1,4 +1,5 @@
 dataset/
+DOCS/
 *.npz
 *.nn
 !my_torch_network*.nn
