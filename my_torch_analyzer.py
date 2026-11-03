@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 import sys
 
-from analyzer import cli
+from analyzer import cli, modes
 
 EXIT_ERROR = 84
 
@@ -16,8 +16,15 @@ def main():
     if args["help"]:
         print(cli.HELP)
         return 0
-    print(f"my_torch_analyzer: --{args['mode']} is not implemented yet", file=sys.stderr)
-    return EXIT_ERROR
+    try:
+        if args["mode"] == "predict":
+            modes.predict(args)
+        else:
+            modes.train(args)
+    except (OSError, ValueError) as error:
+        print(f"my_torch_analyzer: {error}", file=sys.stderr)
+        return EXIT_ERROR
+    return 0
 
 
 if __name__ == "__main__":

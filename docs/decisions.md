@@ -55,3 +55,15 @@ Chaque décision : contexte, choix, raison, alternatives écartées. Une décisi
 - Choix : découpage par groupe (classe x fichier source), graine 42, paramètres dans `configs/data.conf`. Résultat : 572 448 / 71 557 / 71 554.
 - Raison : chaque split a les mêmes proportions de classes et de nombre de pièces (vérifié avec `scripts/dataset_stats.py --splits`) ; la graine fixe rend le fichier `data/dataset.npz` identique à chaque exécution (vérifié par md5).
 - Le test n'est utilisé qu'une fois, pour l'évaluation finale ; la validation sert à l'early stopping et aux choix d'hyperparamètres.
+
+## D10 : hyperparamètres du mode --train (03/11, T.BE)
+
+- Contexte : la commande imposée par le sujet (`--train [--save SAVEFILE] LOADFILE CHESSFILE`) ne permet pas de passer une configuration.
+- Choix : l'analyzer lit les réglages d'entraînement dans le `.nn` lui-même (`metadata["training"]`, même format que `configs/train.conf`) ; à défaut, il utilise `configs/train.conf`. Clés obligatoires : `seed`, `batch_size`, `epochs`, `patience`, `val_ratio`, `optimizer`, `schedule`.
+- Raison : un réseau généré transporte ses propres hyperparamètres, l'entraînement est reproductible sans option supplémentaire.
+- `val_ratio` (0,1) : part des lignes du CHESSFILE mise de côté pour l'early stopping.
+
+## D11 : contrôles au chargement d'un réseau (03/11, T.BE)
+
+- Choix : l'analyzer refuse (exit 84) un réseau dont l'entrée n'a pas 773 valeurs ou dont la sortie n'a pas autant de neurones que de classes ; les noms des classes viennent de `metadata["classes"]`.
+- Raison : un réseau incompatible donnerait des prédictions absurdes ou planterait au milieu du fichier.
