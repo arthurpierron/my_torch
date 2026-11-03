@@ -34,6 +34,21 @@ Bonus (dans `bonus/`) :
 - Métriques multiples.
 - IA d'échecs complète.
 
+## Retours de la soutenance intermédiaire (03/11)
+
+Points demandés par le jury, avec l'étape qui les couvre :
+- Paralléliser le code : 5.02 (recherche en parallèle sur les 12 cœurs, gain mesuré).
+- Un fichier d'hyperparamètres : `configs/train.conf` et `configs/basic_network.conf` (2.07, 2.11).
+- Les fonctions d'activation, au choix dans la config et comparées : 2.03, 4.07.
+- Les résultats de l'apprentissage dans des fichiers séparés : 2.12 (historique CSV écrit à chaque époque), 5.01 (résultats des essais), 6.02.
+- Justifier le nombre de couches et de neurones : 4.09, 5.01, 5.04.
+- Justifier la loss, par comparaison et par recherche automatique : 2.13, 4.08, 5.01.
+- Éviter l'overfitting : 2.07 à 2.09, 4.03, 4.04.
+- Suivre l'apprentissage pendant l'exécution : 2.12.
+- Ce qu'on referait autrement : 6.05.
+- Les bonus utiles (Adam, schedules, initialisations, générateur, recherche parallèle) : listés dans 6.02.
+- Une doc qui justifie chaque hyperparamètre : 5.04, 6.04.
+
 ## Constats sur le dataset fourni
 
 - 723 019 positions réparties dans `dataset/{check,checkmate,nothing}/{10_pieces,20_pieces,many_pieces}.txt`.
@@ -192,6 +207,13 @@ Bonus (dans `bonus/`) :
 - `--help`, gestion d'erreurs (exit 84).
 - Exemple de config fourni : `configs/basic_network.conf`.
 
+### 2.12 Suivi de l'entraînement en direct
+- Pendant chaque époque : avancement en pourcentage, loss moyenne courante, temps restant estimé.
+- Historique CSV complété à chaque époque, pour suivre un entraînement long depuis un autre terminal.
+
+### 2.13 MSE utilisable en classification
+- MSE accepte directement les indices de classe (conversion en one-hot interne), pour pouvoir la comparer à la cross-entropy avec les mêmes scripts.
+
 ## Phase 3 : analyzer (T.BE)
 
 ### 3.01 Parsing des arguments
@@ -248,10 +270,17 @@ Bonus (dans `bonus/`) :
 ### 4.07 Comparatif d'initialisations et d'activations
 - He vs Xavier vs LeCun ; ReLU vs LeakyReLU vs tanh. Courbes superposées.
 
+### 4.08 Comparatif des losses
+- Cross-entropy vs cross-entropy pondérée par classe vs MSE, à configuration égale, sur la macro-F1.
+
+### 4.09 Nombre de couches et de neurones
+- Profondeur (1 à 4 couches cachées) à largeur fixe, puis largeur (64 à 512 neurones) à profondeur fixe.
+
 ## Phase 5 : optimisation des hyperparamètres (A.PI)
 
 ### 5.01 Script de recherche
-- `scripts/search.py` : random search (plus efficace que la grille à budget égal) sur l'espace défini dans `configs/search.conf` : nombre et taille des couches, lr, batch size, dropout, L2, activation, init.
+- `scripts/search.py` : random search (plus efficace que la grille à budget égal) sur l'espace défini dans `configs/search.conf` : nombre et taille des couches, lr, batch size, dropout, L2, activation, init, loss.
+- Le même script lance aussi les comparaisons de la phase 4 (liste d'essais fixée dans `configs/experiments/*.conf`).
 - Chaque essai entraîné sur un sous-échantillon (par ex. 20 %) avec un nombre d'époques réduit pour tenir dans le temps.
 - Résultats écrits en CSV (un essai par ligne).
 
@@ -290,6 +319,9 @@ Bonus (dans `bonus/`) :
 ### 6.04 Mise à jour du suivi
 - `docs/decisions.md` complet (chaque hyperparamètre justifié).
 - `docs/history.md` à jour pour chaque étape.
+
+### 6.05 Si c'était à refaire
+- Section courte dans `docs/experiments.md` : ce qu'on changerait (temps d'entraînement, organisation, choix techniques) et pourquoi.
 
 ## Phase 7 : finalisation et soutenance (A.PI + T.BE)
 

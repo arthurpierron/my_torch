@@ -1,0 +1,9 @@
+{
+  "experiment": "initializer",
+  "trials": 3,
+  "workers": 6,
+  "threads": 2,
+  "subset": 0.2,
+  "wall_seconds": 28.401219139002933,
+  "trial_seconds": 80.90894348199436
+}

@@ -1,0 +1,9 @@
+{
+  "experiment": "width",
+  "trials": 4,
+  "workers": 4,
+  "threads": 3,
+  "subset": 0.2,
+  "wall_seconds": 56.51751573100046,
+  "trial_seconds": 131.9852580830011
+}

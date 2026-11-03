@@ -1,0 +1,9 @@
+{
+  "experiment": "overfitting",
+  "trials": 5,
+  "workers": 6,
+  "threads": 2,
+  "subset": 0.2,
+  "wall_seconds": 101.94583671700093,
+  "trial_seconds": 417.1019471899999
+}

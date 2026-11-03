@@ -1,9 +1,12 @@
 import os
+import sys
+import time
 
 import numpy as np
 
 from analyzer import chessfile, fen, labels
 from my_torch import config, optimizers, serialization
+from my_torch.layers import Dropout
 
 PREDICT_BATCH = 4096
 DEFAULT_TRAIN_CONF = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "configs", "train.conf")
@@ -47,6 +50,12 @@ def training_settings(network):
     return settings
 
 
+def seed_dropout(network, rng):
+    for layer in network.layers:
+        if isinstance(layer, Dropout):
+            layer.rng = rng
+
+
 def split(inputs, targets, ratio, rng):
     order = rng.permutation(len(inputs))
     n_val = int(len(inputs) * ratio)
@@ -60,7 +69,32 @@ def print_epoch(record):
     line = f"epoch {record['epoch']}: train_loss={record['train_loss']:.4f}"
     if "val_loss" in record:
         line += f" val_loss={record['val_loss']:.4f} val_accuracy={record['val_accuracy']:.4f}"
-    print(line + f" ({record['seconds']:.1f}s)")
+    print(line + f" ({record['seconds']:.1f}s)", flush=True)
+
+
+class Progress:
+    def __init__(self, stream=sys.stderr):
+        self.stream = stream
+        self.done = None
+
+    def __call__(self, done, total, loss):
+        if self.done is None or done < self.done:
+            self.start = time.perf_counter()
+            self.shown = None
+        self.done = done
+        line = ""
+        percent = done * 100 // total
+        if done < total:
+            if percent == self.shown:
+                return
+            remaining = (time.perf_counter() - self.start) * (total - done) / done
+            line = f"  {percent:3d}% {done}/{total} loss={loss:.4f} remaining {remaining:.0f}s"
+        self.shown = percent
+        print(f"\r\033[K{line}", end="", file=self.stream, flush=True)
+
+
+def progress():
+    return Progress() if sys.stderr.isatty() else None
 
 
 def train(args):
@@ -70,9 +104,10 @@ def train(args):
     targets = labels.to_indices(names, list(classes))
     inputs = fen.encode_many(positions)
     rng = np.random.default_rng(settings["seed"])
+    seed_dropout(network, rng)
     train_set, val_set = split(inputs, targets, settings["val_ratio"], rng)
     optimizer = optimizers.get(**settings["optimizer"])
-    network.fit(train_set, val_set, optimizer, settings, rng, on_epoch=print_epoch)
+    network.fit(train_set, val_set, optimizer, settings, rng, on_epoch=print_epoch, on_batch=progress())
     network.metadata.setdefault("classes", list(classes))
     network.metadata.setdefault("input_size", fen.INPUT_SIZE)
     serialization.save(network, args["savefile"])

@@ -1,0 +1,9 @@
+{
+  "experiment": "learning_rate",
+  "trials": 4,
+  "workers": 6,
+  "threads": 2,
+  "subset": 0.2,
+  "wall_seconds": 44.5331606740001,
+  "trial_seconds": 149.6557786569938
+}

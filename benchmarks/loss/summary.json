@@ -1,0 +1,9 @@
+{
+  "experiment": "loss",
+  "trials": 3,
+  "workers": 6,
+  "threads": 2,
+  "subset": 0.2,
+  "wall_seconds": 35.09078729600151,
+  "trial_seconds": 89.68884222599809
+}
