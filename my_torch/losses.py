@@ -5,7 +5,9 @@ from my_torch.activations import Softmax
 
 class CrossEntropy:
     def __init__(self, class_weights=None):
-        self.class_weights = class_weights
+        self.class_weights = None
+        if class_weights is not None:
+            self.class_weights = np.asarray(class_weights, dtype=np.float32)
 
     def activate(self, outputs):
         return Softmax().forward(outputs)

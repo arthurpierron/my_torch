@@ -2,7 +2,7 @@ import unittest
 
 import numpy as np
 
-from my_torch import activations, losses
+from my_torch import activations, losses, optimizers
 from my_torch.layers import Dense
 from my_torch.network import Network
 
@@ -23,14 +23,12 @@ class TestXor(unittest.TestCase):
             Dense.create(HIDDEN_SIZE, 2, "xavier_normal", rng),
         ]
         network = Network(layers, losses.CrossEntropy())
+        optimizer = optimizers.SGD(LEARNING_RATE, momentum=0.0, weight_decay=0.0)
         first_loss = network.compute_loss(inputs, targets)
         for _ in range(STEPS):
             network.compute_loss(inputs, targets)
             network.backward()
-            for layer in layers:
-                if isinstance(layer, Dense):
-                    layer.weights -= LEARNING_RATE * layer.grad_weights
-                    layer.biases -= LEARNING_RATE * layer.grad_biases
+            optimizer.step(network.parameters())
         self.assertLess(network.compute_loss(inputs, targets), first_loss)
         np.testing.assert_array_equal(network.predict(inputs), targets)
 
