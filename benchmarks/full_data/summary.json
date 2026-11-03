@@ -1,0 +1,9 @@
+{
+  "experiment": "full_data",
+  "trials": 3,
+  "workers": 3,
+  "threads": 4,
+  "subset": 1.0,
+  "wall_seconds": 389.01799076700263,
+  "trial_seconds": 1102.870457594996
+}

@@ -1,0 +1,9 @@
+{
+  "experiment": "seeds",
+  "trials": 5,
+  "workers": 6,
+  "threads": 2,
+  "subset": 0.2,
+  "wall_seconds": 45.48134478800057,
+  "trial_seconds": 220.24816075899798
+}

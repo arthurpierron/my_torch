@@ -1,0 +1,4 @@
+name,hidden,activation,alpha,initializer,dropout,learning_rate,batch_size,weight_decay,loss,epochs,seed,schedule,patience,epochs_run,best_epoch,train_loss,val_loss,val_accuracy,val_macro_f1,seconds
+lecun_normal,256-128,relu,0.01,lecun_normal,0.2,0.001,256,0.0001,cross_entropy,15,42,constant,5,12,7,0.4268006726268127,0.6319266827332549,0.7266438404024876,0.7044969794980835,28.19272100699891
+xavier_normal,256-128,relu,0.01,xavier_normal,0.2,0.001,256,0.0001,cross_entropy,15,42,constant,5,11,6,0.4802962207533049,0.640844766223683,0.7165816504786527,0.6942614121024999,26.308672306997323
+he_normal,256-128,relu,0.01,he_normal,0.2,0.001,256,0.0001,cross_entropy,15,42,constant,5,11,6,0.4927136703919206,0.6461836541567815,0.7125987003004681,0.6904997835146499,26.407550167998124
