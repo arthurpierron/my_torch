@@ -19,4 +19,7 @@ fclean:	clean
 
 re:	fclean all
 
-.PHONY:	all clean fclean re
+tests_run:
+	python3 -m unittest tests/test_*.py
+
+.PHONY:	all clean fclean re tests_run
