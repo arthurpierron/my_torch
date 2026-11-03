@@ -102,6 +102,28 @@ class TestFit(unittest.TestCase):
             runs.append([record["train_loss"] for record in history])
         self.assertEqual(runs[0], runs[1])
 
+    def test_on_batch_reports_progress(self):
+        rng = np.random.default_rng(SEED)
+        inputs, targets = blobs(rng)
+        calls = []
+        network(rng).fit((inputs, targets), None, adam(), dict(SETTINGS, epochs=2), rng,
+                         on_batch=lambda done, total, loss: calls.append((done, total)))
+        batches = -(-SAMPLES // SETTINGS["batch_size"])
+        self.assertEqual(len(calls), 2 * batches)
+        self.assertEqual(calls[batches - 1], (SAMPLES, SAMPLES))
+        self.assertEqual(calls[0], (SETTINGS["batch_size"], SAMPLES))
+
+    def test_mse_accepts_class_indices(self):
+        rng = np.random.default_rng(SEED)
+        outputs = rng.normal(size=(6, CLASSES))
+        targets = rng.integers(0, CLASSES, size=6)
+        loss = losses.MSE()
+        self.assertAlmostEqual(loss.forward(outputs, targets), loss.forward(outputs, np.eye(CLASSES)[targets]))
+        inputs, labels = blobs(rng)
+        net = Network(network(rng).layers, losses.MSE())
+        history = net.fit((inputs[:500], labels[:500]), (inputs[500:], labels[500:]), adam(), SETTINGS, rng)
+        self.assertGreater(history[-1]["val_accuracy"], 0.9)
+
     def test_schedule_applied(self):
         rng = np.random.default_rng(SEED)
         inputs, targets = blobs(rng)

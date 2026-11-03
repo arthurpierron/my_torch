@@ -54,7 +54,7 @@ class Network:
             outputs.append(batch_outputs)
         return total_loss / len(inputs), accuracy(np.concatenate(outputs), targets)
 
-    def train_epoch(self, inputs, targets, optimizer, batch_size, rng):
+    def train_epoch(self, inputs, targets, optimizer, batch_size, rng, on_batch=None):
         order = rng.permutation(len(inputs))
         total_loss = 0.0
         outputs = []
@@ -66,10 +66,13 @@ class Network:
             self.backward()
             optimizer.step(self.parameters())
             outputs.append(batch_outputs)
+            if on_batch is not None:
+                done = start + len(batch)
+                on_batch(done, len(order), total_loss / done)
         self.set_training(False)
         return total_loss / len(inputs), accuracy(np.concatenate(outputs), targets[order])
 
-    def fit(self, train, val, optimizer, settings, rng, on_epoch=None):
+    def fit(self, train, val, optimizer, settings, rng, on_epoch=None, on_batch=None):
         schedule_params = dict(settings["schedule"])
         schedule = optimizers.get_schedule(schedule_params.pop("name"))
         base_rate = optimizer.learning_rate
@@ -80,7 +83,7 @@ class Network:
         for epoch in range(settings["epochs"]):
             optimizer.learning_rate = schedule(base_rate, epoch, settings["epochs"], **schedule_params)
             start = time.perf_counter()
-            train_loss, train_accuracy = self.train_epoch(*train, optimizer, settings["batch_size"], rng)
+            train_loss, train_accuracy = self.train_epoch(*train, optimizer, settings["batch_size"], rng, on_batch)
             record = {
                 "epoch": epoch + 1,
                 "learning_rate": float(optimizer.learning_rate),

@@ -34,6 +34,8 @@ class MSE:
         return outputs
 
     def forward(self, outputs, targets):
+        if targets.ndim == 1:
+            targets = np.eye(outputs.shape[1], dtype=outputs.dtype)[targets]
         self.diff = outputs - targets
         return float((self.diff ** 2).mean())
 
