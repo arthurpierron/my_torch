@@ -121,22 +121,40 @@ Chaque section répond à une question, donne le résultat chiffré et la conclu
 
 ## Hyperparamètres retenus
 
-- Architecture : 773 -> 256 -> 128 -> 5. Une seule couche perd 2,5 points de macro-F1 sur le dataset complet ; plus de largeur ne change rien de mesurable et coûte du temps.
+- Architecture : 773 -> 512 -> 256 -> 128 -> 5. Une seule couche perd 2,5 points de macro-F1 sur le dataset complet ; une troisième couche en gagne 1 (voir "Taille du réseau sur le dataset complet") ; doubler encore la largeur ne change rien de mesurable et coûte du temps.
 - Activation : ReLU. Aussi bonne que LeakyReLU, nettement meilleure que tanh (-0,04) et sigmoid (-0,09).
 - Initialisation : He, adaptée à ReLU. LeCun est légèrement devant sur 20 % mais à la limite du bruit.
 - Loss : cross-entropy non pondérée. Meilleure sur le dataset complet (+0,048 contre la MSE), la pondération fait baisser le score.
 - Optimiseur : Adam, lr 0,001. Un lr 10 fois plus petit apprend trop lentement, 10 fois plus grand n'apporte rien.
 - Batch : 256. Compromis entre vitesse (moins de pas par époque) et qualité ; les essais aléatoires ne montrent pas de taille clairement meilleure.
 - Régularisation : dropout 0,2 + L2 0,0001 + early stopping (patience 5). Sans eux, 99,3 % sur le train contre 70,7 % en validation sur 20 % des données.
-- Époques : 100 au maximum, l'early stopping décide. Le réseau progressait encore à l'époque 30 ; avec 100, il s'arrête seul à l'époque 51 (meilleure époque 46).
+- Époques : 100 au maximum, l'early stopping décide. La baseline progressait encore à l'époque 30 ; avec 100, le réseau livré s'arrête seul à l'époque 44 (meilleure époque 39).
+
+## Taille du réseau sur le dataset complet
+
+- Question : le plafond à 88 % vient-il d'un réseau trop petit ?
+- Protocole : 4 tailles, train complet, jusqu'à 100 époques avec early stopping, même graine (`python3 scripts/search.py capacity --subset 1.0 --workers 4 --threads 3`, 46 minutes pour 118 minutes d'entraînement cumulé).
+- Résultat (macro-F1, accuracy et loss de validation, meilleure époque) :
+  - 512-256-128 : 0,886, 90,2 %, 0,247, époque 60 (29 s par époque) ;
+  - 256-128 : 0,876, 89,2 %, 0,270, époque 70 (17 s par époque) ;
+  - 1024-512 : 0,876, 89,4 %, 0,270, époque 50 (51 s par époque) ;
+  - 512-256 : 0,869, 88,7 %, 0,283, époque 27 (35 s par époque).
+- Lecture :
+  - la troisième couche apporte le gain : 1 point d'accuracy et une loss de validation nettement plus basse (0,247 contre 0,270) ;
+  - 1024-512 a 2,4 fois plus de paramètres que 512-256-128 (1,32 million contre 560 000) sans faire mieux, et commence à sur-apprendre (91,8 % sur le train contre 89,4 % en validation) ;
+  - 512-256 s'est arrêté dès l'époque 32 : un plateau passager de 5 époques a suffi à déclencher l'early stopping. Une patience plus longue lui aurait sans doute permis d'aller plus loin ;
+  - 256-128 atteint ici 89,2 % contre 88,7 % pour l'ancien réseau livré, à configuration identique ; de même, 512-256-128 fait 90,2 % ici et 89,7 % une fois livré (arrêt à l'époque 44 au lieu de 65) : l'initialisation et le moment de l'arrêt font varier le résultat d'environ un demi-point.
+- Conclusion : 512-256-128 est retenu pour le réseau livré. Sur 20 % des données, les réseaux profonds perdaient parce qu'ils sur-apprenaient ; sur 100 %, la capacité en plus sert.
 
 ## Réseau livré
 
-- `my_torch_network_full.nn` : configuration retenue, jusqu'à 100 époques, arrêt automatique à l'époque 51 (10 minutes).
+- `my_torch_network_full.nn` : configuration retenue (512-256-128), jusqu'à 100 époques, arrêt automatique à l'époque 44 (19 minutes).
 - Reproduire : `./my_torch_generator configs/basic_network.conf 1` puis `python3 scripts/train.py basic_network_1.nn --save my_torch_network_full.nn --history benchmarks/final_history.csv`.
-- Validation : loss 0,280 et 88,7 % d'accuracy, contre 0,294 et 88,1 % pour la baseline à 30 époques. C'est sur ce critère que le réseau a remplacé la baseline.
-- Test (évalué une seule fois, après le choix) : 88,5 % d'accuracy, macro-F1 0,867 (baseline : 87,9 % et 0,861). Fichiers : `benchmarks/final_history.csv`, `benchmarks/final_test.json`.
-- Diagnostic : à la meilleure époque, 88,3 % sur le train et 88,7 % en validation. Le réseau ne sur-apprend pas, il plafonne : le gain viendra d'un réseau plus grand ou d'un meilleur encodage, pas de plus d'époques ni de plus de régularisation.
+- Validation : loss 0,255 et 89,7 % d'accuracy, contre 0,280 et 88,7 % pour la version précédente en 256-128, et 0,294 et 88,1 % pour la baseline à 30 époques. C'est sur ce critère que le réseau a été choisi.
+- Test (évalué une seule fois, après le choix) : 89,4 % d'accuracy, macro-F1 0,877 (256-128 : 88,5 % et 0,867 ; baseline : 87,9 % et 0,861). Fichiers : `benchmarks/final_history.csv`, `benchmarks/final_test.json`.
+- Par source (test) : 91,3 % sur 10 pièces, 88,4 % sur 20 pièces, 89,0 % sur les positions à nombre de pièces variable.
+- Erreur principale inchangée : échec contre mat de la même couleur (1 468 "Check White" prédits "Checkmate White", 1 146 "Checkmate Black" prédits "Check Black").
+- Diagnostic : à la meilleure époque, 90,5 % sur le train et 89,7 % en validation. Le réseau commence à peine à sur-apprendre ; le prochain gain viendra plutôt d'un meilleur encodage que d'un réseau encore plus grand.
 
 ## Si c'était à refaire
 
