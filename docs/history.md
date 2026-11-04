@@ -4,6 +4,14 @@ Entrée la plus récente en haut, sans date.
 
 ---
 
+### Graphiques, test de l'environnement de correction et fiche de soutenance | 5.04, 7.01, 7.03 | A.PI
+
+- `benchmarks/*/loss.png`, `benchmarks/*/accuracy.png` : courbes train et validation de chaque expérience.
+- `benchmarks/final_*.png` : courbes de la baseline et du réseau livré, matrice de confusion et F1 par classe sur le test.
+- `docs/experiments.md` : liens vers les graphiques, section sur l'environnement de correction.
+- `docs/decisions.md` : avis sur OpenBLAS mis à jour avec les mesures du conteneur.
+- `docs/soutenance.md` : création, questions probables et réponses courtes.
+
 ### Fichiers de suivi au format de référence | 6.04 | A.PI
 
 - `docs/decisions.md` : décisions converties au format de référence (plus récente en haut, statut), ajout des décisions sur le module, la recherche et les hyperparamètres retenus.

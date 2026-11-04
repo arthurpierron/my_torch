@@ -1,6 +1,6 @@
 # Expériences et justification des hyperparamètres
 
-Chaque section répond à une question, donne le résultat chiffré et la conclusion. Les graphiques sont produits à partir des fichiers de `benchmarks/` avec `scripts/plot.py`.
+Chaque section répond à une question, donne le résultat chiffré et la conclusion. Les graphiques sont produits à partir des fichiers de `benchmarks/` avec `scripts/plot.py` (`curves` pour les courbes, `confusion` et `classes` pour les rapports de test). matplotlib est fourni par l'image `epitechcontent/epitest-docker`, qui peut servir à les régénérer sans rien installer.
 
 ## Protocole commun
 
@@ -18,6 +18,7 @@ Chaque section répond à une question, donne le résultat chiffré et la conclu
 - Protocole : la configuration de référence entraînée 5 fois avec 5 graines différentes (`seeds`).
 - Résultat : macro-F1 entre 0,692 et 0,703.
 - Conclusion : un écart inférieur à environ 0,01 n'est pas significatif. Toutes les conclusions suivantes en tiennent compte.
+- Graphiques : [loss](../benchmarks/seeds/loss.png), [accuracy](../benchmarks/seeds/accuracy.png).
 
 ## Baseline sur le dataset complet
 
@@ -40,6 +41,7 @@ Chaque section répond à une question, donne le résultat chiffré et la conclu
 - Recherche aléatoire (30 essais) : moyenne de macro-F1 0,662 avec la cross-entropy, 0,640 avec la pondérée, 0,639 avec la MSE.
 - Dataset complet : cross-entropy 0,864, MSE 0,816 (plafonne dès l'époque 21).
 - Conclusion : cross-entropy, sans pondération. C'est la loss adaptée à une sortie en probabilités, elle gagne nettement dès qu'il y a assez de données, et son avantage sur 20 % n'était masqué que par un overfitting plus précoce, que la régularisation et l'early stopping gèrent.
+- Graphiques : [loss](../benchmarks/loss/loss.png), [accuracy](../benchmarks/loss/accuracy.png).
 
 ## Nombre de couches et de neurones
 
@@ -50,6 +52,7 @@ Chaque section répond à une question, donne le résultat chiffré et la conclu
 - Recherche aléatoire : aucune profondeur ne domine (moyennes entre 0,633 et 0,655).
 - Dataset complet : 2 couches (256-128) 0,864, 1 couche (256) 0,839.
 - Conclusion : 2 couches cachées, 256 puis 128 neurones. Avec 5 fois plus de données, la capacité en plus sert au lieu de faire sur-apprendre. La première couche large capte les motifs de pièces (773 entrées), la seconde, plus petite, les combine avant les 5 sorties ; 128 neurones suffisent, l'écart de largeur restant dans le bruit.
+- Graphiques : profondeur [loss](../benchmarks/depth/loss.png), [accuracy](../benchmarks/depth/accuracy.png), largeur [loss](../benchmarks/width/loss.png), [accuracy](../benchmarks/width/accuracy.png).
 
 ## Overfitting
 
@@ -60,6 +63,7 @@ Chaque section répond à une question, donne le résultat chiffré et la conclu
 - Meilleur score atteint : les deux 0,691, dropout seul 0,686, L2 seul 0,679, aucun 0,677.
 - Early stopping seul : même meilleur score que sans protection (il garde l'époque 4), mais s'arrête à l'époque 9 au lieu de 30 (33 s au lieu de 96 s) et restaure les poids de l'époque 4.
 - Conclusion : on garde les trois. Dropout et L2 freinent l'apprentissage par cœur et ensemble donnent le meilleur score ; l'early stopping garantit que le réseau livré est celui de la meilleure époque, sans avoir à deviner le bon nombre d'époques.
+- Graphiques : [loss](../benchmarks/overfitting/loss.png), [accuracy](../benchmarks/overfitting/accuracy.png) (la courbe early_stopping est confondue avec no_regularization jusqu'à son arrêt).
 
 ## Fonctions d'activation
 
@@ -68,17 +72,20 @@ Chaque section répond à une question, donne le résultat chiffré et la conclu
 - Lecture : tanh et sigmoid saturent (leur dérivée tend vers 0 pour les grandes valeurs), le gradient s'affaiblit en traversant les couches et l'apprentissage ralentit : leur meilleure époque est la dernière, elles n'ont pas fini d'apprendre.
 - Recherche aléatoire : LeakyReLU 0,677 en moyenne, ReLU 0,654, tanh 0,610.
 - Conclusion : ReLU. LeakyReLU fait jeu égal sur la comparaison directe ; ReLU est plus simple et plus rapide.
+- Graphiques : [loss](../benchmarks/activation/loss.png), [accuracy](../benchmarks/activation/accuracy.png).
 
 ## Initialisation des poids
 
 - Résultat (`initializer`) : LeCun 0,705, Xavier 0,694, He 0,691.
 - Conclusion : écart à la limite du bruit (0,014). He reste le choix théorique pour ReLU (il compense le fait que ReLU annule la moitié des valeurs) ; LeCun est à confirmer sur le dataset complet.
+- Graphiques : [loss](../benchmarks/initializer/loss.png), [accuracy](../benchmarks/initializer/accuracy.png).
 
 ## Learning rate
 
 - Résultat (`learning_rate`) : 0,01 0,695, 0,001 0,691, 0,001 avec cosine 0,688, 0,0001 0,632.
 - Lecture : 0,0001 est trop lent (meilleure époque = dernière). 0,01 et 0,001 sont équivalents ici (écart dans le bruit). Le schedule cosine n'apporte rien sur 15 époques.
 - Conclusion : 0,001, valeur par défaut recommandée pour Adam, aussi bonne que 0,01 ici.
+- Graphiques : [loss](../benchmarks/learning_rate/loss.png), [accuracy](../benchmarks/learning_rate/accuracy.png).
 
 ## Confirmation sur le dataset complet
 
@@ -86,6 +93,7 @@ Chaque section répond à une question, donne le résultat chiffré et la conclu
 - Protocole : 3 candidats, train complet, 30 époques (`python3 scripts/search.py full_data --subset 1.0 --workers 3 --threads 4`).
 - Résultat : cross-entropy 256-128 0,864 (88,1 % d'accuracy), cross-entropy 256 0,839, MSE 256-128 0,816.
 - Conclusion : le classement s'inverse. Sur 20 %, les modèles qui apprennent lentement (MSE, 1 couche) gagnaient parce qu'ils sur-apprenaient plus tard ; sur 100 %, la cross-entropy à 2 couches n'a pas d'overfitting et progresse encore à l'époque 30. Les comparaisons rapides servent à éliminer les mauvaises options (sigmoid, tanh, lr 0,0001, pondération), pas à départager des options proches.
+- Graphiques : [loss](../benchmarks/full_data/loss.png), [accuracy](../benchmarks/full_data/accuracy.png).
 
 ## Recherche aléatoire
 
@@ -145,6 +153,7 @@ Chaque section répond à une question, donne le résultat chiffré et la conclu
   - 512-256 s'est arrêté dès l'époque 32 : un plateau passager de 5 époques a suffi à déclencher l'early stopping. Une patience plus longue lui aurait sans doute permis d'aller plus loin ;
   - 256-128 atteint ici 89,2 % contre 88,7 % pour l'ancien réseau livré, à configuration identique ; de même, 512-256-128 fait 90,2 % ici et 89,7 % une fois livré (arrêt à l'époque 44 au lieu de 65) : l'initialisation et le moment de l'arrêt font varier le résultat d'environ un demi-point.
 - Conclusion : 512-256-128 est retenu pour le réseau livré. Sur 20 % des données, les réseaux profonds perdaient parce qu'ils sur-apprenaient ; sur 100 %, la capacité en plus sert.
+- Graphiques : [loss](../benchmarks/capacity/loss.png), [accuracy](../benchmarks/capacity/accuracy.png).
 
 ## Réseau livré
 
@@ -155,6 +164,15 @@ Chaque section répond à une question, donne le résultat chiffré et la conclu
 - Par source (test) : 91,3 % sur 10 pièces, 88,4 % sur 20 pièces, 89,0 % sur les positions à nombre de pièces variable.
 - Erreur principale inchangée : échec contre mat de la même couleur (1 468 "Check White" prédits "Checkmate White", 1 146 "Checkmate Black" prédits "Check Black").
 - Diagnostic : à la meilleure époque, 90,5 % sur le train et 89,7 % en validation. Le réseau commence à peine à sur-apprendre ; le prochain gain viendra plutôt d'un meilleur encodage que d'un réseau encore plus grand.
+- Graphiques : baseline et réseau livré [final_loss](../benchmarks/final_loss.png), [final_accuracy](../benchmarks/final_accuracy.png), test [final_confusion](../benchmarks/final_confusion.png), [final_classes](../benchmarks/final_classes.png).
+
+## Environnement de correction
+
+- Protocole : clone propre de `docs/plan` lancé dans l'image `epitechcontent/epitest-docker` (Python 3.12.3, NumPy 1.26.4), dataset monté en lecture seule.
+- `make re`, les 80 tests unitaires et les 33 tests fonctionnels passent.
+- Prédiction : 18 000 positions tirées des 9 fichiers (2 000 par fichier, mélangées) en 4,3 s, code de sortie 0. Ces positions incluent des positions du train : c'est une vérification de chargement et de vitesse, pas un score.
+- `--train` sur 2 000 positions : 1,6 s par époque.
+- Calcul : NumPy y utilise la bibliothèque de calcul de référence, 6 GFLOP/s contre 329 en local avec OpenBLAS. Un entraînement complet y serait environ 50 fois plus lent ; il se fait en local.
 
 ## Si c'était à refaire
 
