@@ -79,7 +79,7 @@ Entrée la plus récente en haut. Statuts possibles : `Validée`, `Provisoire`, 
 - **Quoi** : NumPy doit utiliser OpenBLAS (`libopenblas0-pthread`) et non la bibliothèque de calcul de référence.
 - **Pourquoi** : une époque prenait 200 s avec la bibliothèque de référence, 12 s avec OpenBLAS.
 - **Impact** : les tests de gradients comparent avec une tolérance relative et absolue (`np.testing.assert_allclose`), car l'ordre des additions change les arrondis.
-- **Avis** : À vérifier. Le calcul dans le conteneur de correction n'a pas été mesuré.
+- **Avis** : Validée. Le conteneur de correction utilise la bibliothèque de référence (6 GFLOP/s contre 329 en local) : la prédiction (18 000 positions en 4,3 s) et un `--train` sur un petit fichier restent rapides, seul l'entraînement complet du réseau livré doit se faire en local.
 
 ### Suivi de l'entraînement en direct | A.PI
 
