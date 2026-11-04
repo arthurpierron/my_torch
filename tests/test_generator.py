@@ -47,9 +47,9 @@ class TestGenerate(GeneratorCase):
                          ["basic_network_1.nn", "basic_network_2.nn", "basic_network_3.nn"])
         network = serialization.load(paths[0])
         types = [type(layer) for layer in network.layers]
-        self.assertEqual(types, [Dense, activations.ReLU, Dropout] * 2 + [Dense])
+        self.assertEqual(types, [Dense, activations.ReLU, Dropout] * 3 + [Dense])
         self.assertEqual([layer.weights.shape for layer in network.layers if isinstance(layer, Dense)],
-                         [(773, 256), (256, 128), (128, 5)])
+                         [(773, 512), (512, 256), (256, 128), (128, 5)])
         self.assertEqual(network.metadata["training"], config.load(TRAIN_CONF))
 
     def test_networks_differ_and_are_reproducible(self):
