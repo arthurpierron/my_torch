@@ -4,6 +4,21 @@ Entrée la plus récente en haut, sans date.
 
 ---
 
+### README | 6.03 | T.BE
+
+- `README.md` : présentation, installation, utilisation, formats des fichiers, reproduction du réseau livré, résultats.
+
+### Graphiques de la recherche aléatoire et de la parallélisation | 5.02, 5.04 | T.BE
+
+- `scripts/plot.py` : commandes `search` et `parallel`.
+- `benchmarks/random/impact.png`, `benchmarks/parallel/wall_time.png` : graphiques manquants.
+- `docs/experiments.md` : liens vers ces graphiques.
+
+### Chemin du dataset | 1.05 | T.BE
+
+- `configs/data.conf`, `tests/functional.sh` : le dataset est lu dans `dataset/`.
+- `docs/decisions.md` : décision sur l'emplacement du dataset.
+
 ### Graphiques, test de l'environnement de correction et fiche de soutenance | 5.04, 7.01, 7.03 | A.PI
 
 - `benchmarks/*/loss.png`, `benchmarks/*/accuracy.png` : courbes train et validation de chaque expérience.
