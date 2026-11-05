@@ -1,6 +1,6 @@
 # Expériences et justification des hyperparamètres
 
-Chaque section répond à une question, donne le résultat chiffré et la conclusion. Les graphiques sont produits à partir des fichiers de `benchmarks/` avec `scripts/plot.py` (`curves` pour les courbes, `confusion` et `classes` pour les rapports de test). matplotlib est fourni par l'image `epitechcontent/epitest-docker`, qui peut servir à les régénérer sans rien installer.
+Chaque section répond à une question, donne le résultat chiffré et la conclusion. Les graphiques sont produits à partir des fichiers de `benchmarks/` avec `scripts/plot.py` (`curves` pour les courbes, `confusion` et `classes` pour les rapports de test, `search` pour la recherche aléatoire, `parallel` pour les temps). matplotlib est fourni par l'image `epitechcontent/epitest-docker`, qui peut servir à les régénérer sans rien installer.
 
 ## Protocole commun
 
@@ -100,6 +100,7 @@ Chaque section répond à une question, donne le résultat chiffré et la conclu
 - Algorithme : random search, 30 essais tirés dans l'espace `random.space` de `configs/search.conf` (nombre de couches, neurones, activation, init, dropout, lr en échelle logarithmique, batch, L2, loss). À budget égal, il explore plus de valeurs différentes par paramètre qu'une grille.
 - Meilleur essai : 1 couche de 512, LeakyReLU, Xavier, dropout 0,1, lr 0,0025, batch 512, cross-entropy : 0,703.
 - Conclusion : aucun essai ne bat nettement les comparaisons dirigées (1 couche 0,719, MSE 0,722). L'espace est grand pour 30 essais ; la recherche sert surtout à confirmer les tendances (ReLU ou LeakyReLU, cross-entropy, tanh à éviter).
+- Graphique : [impact de chaque hyperparamètre](../benchmarks/random/impact.png). Un point par essai, un trait pour la moyenne. Avec 30 essais, certaines valeurs sont peu représentées (un seul essai sans dropout) : ces moyennes indiquent une tendance, pas une preuve.
 
 ## Parallélisation
 
@@ -107,6 +108,7 @@ Chaque section répond à une question, donne le résultat chiffré et la conclu
 - Mesure sur les 4 essais de `width` : 1 processus x 12 threads 119 s, 4 processus x 3 threads 57 s, soit 2,1 fois plus rapide (`benchmarks/parallel/`).
 - Recherche aléatoire : 2 346 s d'entraînement cumulé faites en 423 s avec 6 processus x 2 threads.
 - Pourquoi pas plus : un seul entraînement utilise déjà plusieurs cœurs via OpenBLAS (multiplications de matrices en parallèle), mais mal sur des petites matrices ; plusieurs entraînements à peu de threads occupent mieux la machine.
+- Graphique : [temps total](../benchmarks/parallel/wall_time.png).
 
 ## Suivre un entraînement
 
