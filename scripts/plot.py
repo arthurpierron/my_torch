@@ -11,6 +11,16 @@ import matplotlib.pyplot as plt
 import numpy as np
 
 HISTORY_COLUMNS = ["epoch", "learning_rate", "train_loss", "train_accuracy", "val_loss", "val_accuracy", "seconds"]
+SEARCH_PANELS = [
+    ("couches cachées", lambda row: len(row["hidden"].split("-"))),
+    ("activation", lambda row: row["activation"]),
+    ("initialisation", lambda row: row["initializer"]),
+    ("loss", lambda row: row["loss"]),
+    ("dropout", lambda row: float(row["dropout"])),
+    ("taille de batch", lambda row: int(row["batch_size"])),
+    ("L2", lambda row: float(row["weight_decay"])),
+    ("learning rate", lambda row: float(row["learning_rate"])),
+]
 
 
 def write_history(history, path):
@@ -104,6 +114,48 @@ def plot_classes(args):
     save(fig, args.output)
 
 
+def plot_search(args):
+    with open(args.results, newline="") as file:
+        rows = list(csv.DictReader(file))
+    scores = np.array([float(row[args.score]) for row in rows])
+    fig, axes = plt.subplots(2, 4, figsize=(14, 7), sharey=True)
+    rng = np.random.default_rng(0)
+    for ax, (title, value) in zip(axes.flat, SEARCH_PANELS):
+        values = [value(row) for row in rows]
+        if title == "learning rate":
+            ax.scatter(values, scores, s=22, alpha=0.8)
+            ax.set_xscale("log")
+        else:
+            names = sorted(set(values))
+            positions = np.array([names.index(name) for name in values])
+            ax.scatter(positions + rng.uniform(-0.12, 0.12, len(rows)), scores, s=22, alpha=0.7)
+            means = [scores[positions == index].mean() for index in range(len(names))]
+            ax.scatter(range(len(names)), means, marker="_", s=500, color="C3", label="moyenne")
+            ax.set_xticks(range(len(names)), names, rotation=20, ha="right", fontsize=8)
+            ax.set_xlim(-0.6, len(names) - 0.4)
+        ax.set_title(title)
+        ax.grid(axis="y", alpha=0.3)
+    axes[0, 0].legend(loc="lower right", fontsize=8)
+    for ax in axes[:, 0]:
+        ax.set_ylabel(args.score)
+    fig.suptitle(args.title or f"Recherche aléatoire : impact des hyperparamètres ({len(rows)} essais)")
+    save(fig, args.output)
+
+
+def plot_parallel(args):
+    summaries = [read_json(path) for path in args.summaries]
+    names = [f"{item['workers']} processus x {item['threads']} threads" for item in summaries]
+    times = [item["wall_seconds"] for item in summaries]
+    fig, ax = plt.subplots(figsize=(7, 4.5))
+    bars = ax.bar(names, times, width=0.5)
+    ax.bar_label(bars, labels=[f"{value:.0f} s (x{times[0] / value:.1f})" for value in times])
+    ax.set_ylabel("Temps total (s)")
+    ax.set_ylim(0, max(times) * 1.15)
+    ax.set_title(args.title or f"Parallélisation : {summaries[0]['trials']} essais de {summaries[0]['experiment']}")
+    ax.grid(axis="y", alpha=0.3)
+    save(fig, args.output)
+
+
 def main():
     parser = argparse.ArgumentParser(description="Benchmark plots.")
     commands = parser.add_subparsers(dest="command", required=True)
@@ -122,7 +174,16 @@ def main():
     classes.add_argument("--metric", default="f1", choices=["precision", "recall", "f1"])
     classes.set_defaults(run=plot_classes)
 
-    for command in (curves, confusion, classes):
+    search = commands.add_parser("search", help="impact of each hyperparameter in a search results file (CSV)")
+    search.add_argument("results")
+    search.add_argument("--score", default="val_macro_f1")
+    search.set_defaults(run=plot_search)
+
+    parallel = commands.add_parser("parallel", help="wall time of the same experiment run with different settings (JSON)")
+    parallel.add_argument("summaries", nargs="+")
+    parallel.set_defaults(run=plot_parallel)
+
+    for command in (curves, confusion, classes, search, parallel):
         command.add_argument("--output", required=True, metavar="PNG")
         command.add_argument("--title")
     args = parser.parse_args()
