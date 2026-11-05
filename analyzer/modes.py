@@ -4,7 +4,7 @@ import time
 
 import numpy as np
 
-from analyzer import chessfile, fen, labels
+from analyzer import augment, chessfile, fen, labels
 from my_torch import config, optimizers, serialization
 from my_torch.layers import Dropout
 
@@ -31,11 +31,8 @@ def predict(args):
     network, classes = load_network(args["loadfile"])
     positions, _ = chessfile.read(args["chessfile"], with_labels=False)
     inputs = fen.encode_many(positions)
-    network.set_training(False)
-    for start in range(0, len(inputs), PREDICT_BATCH):
-        batch = inputs[start:start + PREDICT_BATCH].astype(np.float32)
-        for index in network.predict(batch):
-            print(classes[index])
+    for index in augment.predict(network, inputs, classes, PREDICT_BATCH):
+        print(classes[index])
 
 
 def training_settings(network):

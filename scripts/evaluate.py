@@ -8,7 +8,7 @@ import numpy as np
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
 
-from analyzer import modes
+from analyzer import augment, modes
 from my_torch import metrics
 
 BATCH = 4096
@@ -45,13 +45,15 @@ def main():
     parser.add_argument("--data", default="data/dataset.npz")
     parser.add_argument("--split", default="val", choices=["train", "val", "test"])
     parser.add_argument("--output", metavar="JSON")
+    parser.add_argument("--plain", action="store_true", help="predict without averaging over the color flip")
     args = parser.parse_args()
 
     network, classes = modes.load_network(args.network)
     classes = list(classes)
     data = np.load(args.data)
     targets = data[f"y_{args.split}"]
-    predictions = predict(network, data[f"X_{args.split}"])
+    inputs = data[f"X_{args.split}"]
+    predictions = predict(network, inputs) if args.plain else augment.predict(network, inputs, classes, BATCH)
     pieces = np.array([os.path.basename(name) for name in data["source_names"]])[data[f"source_{args.split}"]]
 
     result = metrics.report(targets, predictions, classes)
@@ -67,7 +69,7 @@ def main():
     if args.output:
         os.makedirs(os.path.dirname(args.output) or ".", exist_ok=True)
         with open(args.output, "w") as file:
-            json.dump(dict(result, network=args.network, split=args.split), file, indent=2)
+            json.dump(dict(result, network=args.network, split=args.split, symmetric=not args.plain), file, indent=2)
         print(f"\nreport saved to {args.output}")
 
 

@@ -138,6 +138,7 @@ Chaque section répond à une question, donne le résultat chiffré et la conclu
 - Optimiseur : Adam, lr 0,001. Un lr 10 fois plus petit apprend trop lentement, 10 fois plus grand n'apporte rien.
 - Batch : 256. Compromis entre vitesse (moins de pas par époque) et qualité ; les essais aléatoires ne montrent pas de taille clairement meilleure.
 - Régularisation : dropout 0,2 + L2 0,0001 + early stopping (patience 5). Sans eux, 99,3 % sur le train contre 70,7 % en validation sur 20 % des données.
+- Données : train augmenté par inversion des couleurs, prédiction symétrique (voir "Symétrie des couleurs").
 - Époques : 100 au maximum, l'early stopping décide. La baseline progressait encore à l'époque 30 ; avec 100, le réseau livré s'arrête seul à l'époque 44 (meilleure époque 39).
 
 ## Taille du réseau sur le dataset complet
@@ -157,22 +158,40 @@ Chaque section répond à une question, donne le résultat chiffré et la conclu
 - Conclusion : 512-256-128 est retenu pour le réseau livré. Sur 20 % des données, les réseaux profonds perdaient parce qu'ils sur-apprenaient ; sur 100 %, la capacité en plus sert.
 - Graphiques : [loss](../benchmarks/capacity/loss.png), [accuracy](../benchmarks/capacity/accuracy.png).
 
+## Symétrie des couleurs
+
+- Question : comment passer le palier "High accuracy" de la correction automatique, alors que le réseau plafonne à 89 % ?
+- Constat : inverser les couleurs d'une position (plateau retourné verticalement, pièces blanches et noires échangées, trait et roques échangés) ne change pas son état ; seule la couleur du label s'échange ("Check White" devient "Check Black"). Le réseau en tient mal compte : 89,8 % sur la validation, 89,2 % sur la même validation inversée.
+- Deux usages, codés dans `analyzer/augment.py` :
+  - augmentation : `scripts/train.py --augment` ajoute au train sa version inversée, soit 1 144 896 positions au lieu de 572 448 (validation et test inchangés) ;
+  - prédiction symétrique : l'analyzer prédit sur la position et sur sa version inversée, et additionne les deux jeux de probabilités (couleurs remises à l'endroit) avant de choisir la classe.
+- Protocole : 512-256-128 avec la même graine que le réseau précédent, puis 1024-512-256 pour voir si plus de données justifient un réseau plus grand. Les deux tournent en parallèle (6 threads chacun).
+- Résultat (accuracy de validation, prédiction simple puis symétrique) :
+  - 512-256-128 sans augmentation : 89,8 % et 91,5 % ;
+  - 512-256-128 avec augmentation : 92,2 % et 93,2 % (macro-F1 0,919), arrêt à l'époque 40, 33 minutes ;
+  - 1024-512-256 avec augmentation : 92,4 % et 93,5 % (macro-F1 0,921), arrêt à l'époque 39, 58 minutes.
+- Lecture :
+  - l'augmentation apporte 2,4 points, la prédiction symétrique 1 à 1,7 point de plus ; les deux s'additionnent ;
+  - doubler les données ne provoque pas d'overfitting : à la meilleure époque, 89,7 % sur le train (mesuré avec le dropout actif) contre 92,2 % en validation ;
+  - 1024-512-256 a 2,6 fois plus de paramètres (1,45 million) pour 0,3 point, sous le bruit d'un demi-point mesuré avant ; il double aussi le temps de prédiction.
+- Conclusion : 512-256-128 avec augmentation et prédiction symétrique. C'est de l'apprentissage pur : aucune règle des échecs n'est codée, on exploite seulement une symétrie des données.
+- Graphiques : [loss](../benchmarks/augment/loss.png), [accuracy](../benchmarks/augment/accuracy.png).
+
 ## Réseau livré
 
-- `my_torch_network_full.nn` : configuration retenue (512-256-128), jusqu'à 100 époques, arrêt automatique à l'époque 44 (19 minutes).
-- Reproduire : `./my_torch_generator configs/basic_network.conf 1` puis `python3 scripts/train.py basic_network_1.nn --save my_torch_network_full.nn --history benchmarks/final_history.csv`.
-- Validation : loss 0,255 et 89,7 % d'accuracy, contre 0,280 et 88,7 % pour la version précédente en 256-128, et 0,294 et 88,1 % pour la baseline à 30 époques. C'est sur ce critère que le réseau a été choisi.
-- Test (évalué une seule fois, après le choix) : 89,4 % d'accuracy, macro-F1 0,877 (256-128 : 88,5 % et 0,867 ; baseline : 87,9 % et 0,861). Fichiers : `benchmarks/final_history.csv`, `benchmarks/final_test.json`.
-- Par source (test) : 91,3 % sur 10 pièces, 88,4 % sur 20 pièces, 89,0 % sur les positions à nombre de pièces variable.
-- Erreur principale inchangée : échec contre mat de la même couleur (1 468 "Check White" prédits "Checkmate White", 1 146 "Checkmate Black" prédits "Check Black").
-- Diagnostic : à la meilleure époque, 90,5 % sur le train et 89,7 % en validation. Le réseau commence à peine à sur-apprendre ; le prochain gain viendra plutôt d'un meilleur encodage que d'un réseau encore plus grand.
+- `my_torch_network_full.nn` : 512-256-128 entraîné avec augmentation, jusqu'à 100 époques, arrêt automatique à l'époque 40 (meilleure époque 35).
+- Reproduire : `./my_torch_generator configs/basic_network.conf 1` puis `python3 scripts/train.py basic_network_1.nn --augment --save my_torch_network_full.nn --history benchmarks/final_history.csv`.
+- Validation : loss 0,205, 92,2 % d'accuracy en prédiction simple et 93,2 % en prédiction symétrique, contre 89,8 % et 91,5 % pour la version précédente. C'est sur ce critère que le réseau a été choisi.
+- Test (évalué une seule fois, après le choix) : 92,8 % d'accuracy, macro-F1 0,915 en prédiction symétrique ; 91,7 % et 0,902 en prédiction simple. Version précédente : 89,4 % et 0,877 ; baseline : 87,9 % et 0,861. Fichiers : `benchmarks/final_history.csv`, `benchmarks/final_test.json`, `benchmarks/final_test_plain.json`.
+- Par source (test) : 94,7 % sur 10 pièces, 92,3 % sur 20 pièces, 91,7 % sur les positions à nombre de pièces variable.
+- Erreur principale : toujours échec contre mat de la même couleur, mais en baisse (1 062 "Check White" prédits "Checkmate White" contre 1 468, 863 "Check Black" prédits "Checkmate Black" contre 1 146).
 - Graphiques : baseline et réseau livré [final_loss](../benchmarks/final_loss.png), [final_accuracy](../benchmarks/final_accuracy.png), test [final_confusion](../benchmarks/final_confusion.png), [final_classes](../benchmarks/final_classes.png).
 
 ## Environnement de correction
 
 - Protocole : clone propre de `docs/plan` lancé dans l'image `epitechcontent/epitest-docker` (Python 3.12.3, NumPy 1.26.4), dataset monté en lecture seule.
-- `make re`, les 80 tests unitaires et les 33 tests fonctionnels passent.
-- Prédiction : 18 000 positions tirées des 9 fichiers (2 000 par fichier, mélangées) en 4,3 s, code de sortie 0. Ces positions incluent des positions du train : c'est une vérification de chargement et de vitesse, pas un score.
+- `make re`, les 85 tests unitaires et les 33 tests fonctionnels passent.
+- Prédiction : 18 000 positions tirées des 9 fichiers (2 000 par fichier, mélangées) en 8,7 s avec la prédiction symétrique (4,3 s sans), code de sortie 0. Ces positions incluent des positions du train : c'est une vérification de chargement et de vitesse, pas un score.
 - `--train` sur 2 000 positions : 1,6 s par époque.
 - Calcul : NumPy y utilise la bibliothèque de calcul de référence, 6 GFLOP/s contre 329 en local avec OpenBLAS. Un entraînement complet y serait environ 50 fois plus lent ; il se fait en local.
 
@@ -182,5 +201,6 @@ Chaque section répond à une question, donne le résultat chiffré et la conclu
 - Fixer la graine de chaque comparaison avant de lancer : la première série d'expériences donnait des graines différentes à chaque variante, et les écarts mesurés étaient du même ordre que le hasard. Mesurer le bruit (expérience `seeds`) en premier.
 - Se méfier des comparaisons sur un sous-échantillon : sur 20 % des données, la MSE et la couche unique gagnaient ; sur le dataset complet, c'est l'inverse. Valider toute conclusion serrée sur les données complètes.
 - Prévoir dès le départ une recherche plus guidée qu'aléatoire (algorithme génétique ou recherche par étapes) : 30 essais tirés au hasard dans un espace à 9 dimensions trouvent les tendances, pas l'optimum.
+- Chercher les symétries des données dès le départ : l'inversion des couleurs a rapporté plus (3,4 points sur le test) que tous les réglages d'hyperparamètres réunis.
 - Encoder plus d'information sur la position : la principale erreur est échec contre mat. Ajouter, par exemple, les cases attaquées par chaque camp aiderait le réseau à voir les parades, au prix d'un encodage plus long.
 - Côté organisation : figer la branche principale du dépôt dès le premier push (la branche par défaut est restée `docs/plan`), et créer `docs/history.md` dès la première étape.

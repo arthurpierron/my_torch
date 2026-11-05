@@ -8,7 +8,7 @@ import unittest
 
 import numpy as np
 
-from analyzer import fen, labels, modes
+from analyzer import augment, fen, labels, modes
 from my_torch import activations, losses, serialization
 from my_torch.layers import Dense
 from my_torch.network import Network
@@ -73,7 +73,8 @@ class TestPredict(AnalyzerCase):
         boards = self.write("boards.txt", [fen.split_line(line)[0] for line in BOARDS])
         result = self.run_analyzer("--predict", net, boards)
         self.assertEqual(result.returncode, 0, result.stderr)
-        expected = network.predict(fen.encode_many([fen.split_line(b)[0] for b in BOARDS]).astype(np.float32))
+        inputs = fen.encode_many([fen.split_line(b)[0] for b in BOARDS])
+        expected = augment.predict(network, inputs, labels.CLASSES, len(inputs))
         self.assertEqual(result.stdout.splitlines(), [labels.CLASSES[i] for i in expected])
         self.assertEqual(result.stderr, "")
 
