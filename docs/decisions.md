@@ -4,6 +4,20 @@ Entrée la plus récente en haut. Statuts possibles : `Validée`, `Provisoire`, 
 
 ---
 
+### Prédiction symétrique | A.PI
+
+- **Quoi** : `--predict` interroge le réseau sur la position et sur sa version aux couleurs inversées, additionne les probabilités (couleurs remises à l'endroit) et choisit la classe la plus probable.
+- **Pourquoi** : inverser les couleurs ne change pas l'état d'une position, mais le réseau ne se trompe pas sur les mêmes positions dans les deux versions. La moyenne corrige une partie des erreurs : +1 point en validation sur le réseau livré.
+- **Impact** : deux passages par position, 8,7 s pour 18 000 positions dans le conteneur de correction au lieu de 4,3 s. `scripts/evaluate.py --plain` mesure sans.
+- **Avis** : Validée.
+
+### Augmentation par inversion des couleurs | A.PI
+
+- **Quoi** : `scripts/train.py --augment` ajoute au train la version inversée de chaque position (plateau retourné, couleurs, trait et roques échangés, label de l'autre couleur). Validation et test ne sont pas augmentés.
+- **Pourquoi** : le réseau plafonnait à 89 % et échouait au palier "High accuracy" de la correction automatique. Les nouvelles positions sont exactes, sans règle des échecs à coder : 92,2 % en validation au lieu de 89,8 %.
+- **Impact** : train doublé (1 144 896 positions), 33 minutes d'entraînement. Réseau livré à 92,8 % d'accuracy et macro-F1 0,915 sur le test.
+- **Avis** : Validée. Un réseau plus grand (1024-512-256) n'apporte que 0,3 point, dans le bruit.
+
 ### Dataset dans le dossier dataset/ | T.BE
 
 - **Quoi** : le dataset se trouve dans `dataset/` à la racine ; `configs/data.conf` et `tests/functional.sh` pointent vers ce dossier.
@@ -29,7 +43,7 @@ Entrée la plus récente en haut. Statuts possibles : `Validée`, `Provisoire`, 
 
 - **Quoi** : 3 couches cachées de 512, 256 et 128 neurones, ReLU, dropout 0,2 après chacune.
 - **Pourquoi** : sur le dataset complet, elle bat 256-128 (89,7 % contre 88,7 % en validation, loss 0,255 contre 0,280) ; 1024-512, 2,4 fois plus gros, ne fait pas mieux et commence à sur-apprendre.
-- **Impact** : réseau livré à 89,4 % d'accuracy et macro-F1 0,877 sur le test ; environ 2,4 fois plus de calcul qu'en 256-128, entraînement de 19 minutes.
+- **Impact** : environ 2,4 fois plus de calcul qu'en 256-128. Avec l'augmentation et la prédiction symétrique, réseau livré à 92,8 % sur le test.
 - **Avis** : Validée. Le réseau livré est gelé, toute nouvelle version doit le battre en validation.
 
 ### Nombre d'époques piloté par l'early stopping | A.PI

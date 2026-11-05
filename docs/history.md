@@ -4,6 +4,19 @@ Entrée la plus récente en haut, sans date.
 
 ---
 
+### Symétrie des couleurs | 5.05 | A.PI
+
+- `analyzer/augment.py` : inversion des couleurs d'une position encodée et prédiction symétrique.
+- `analyzer/modes.py` : `--predict` utilise la prédiction symétrique.
+- `scripts/train.py` : option `--augment`.
+- `scripts/evaluate.py` : prédiction symétrique par défaut, option `--plain`.
+- `tests/test_augment.py` : inversion comparée à un FEN inversé à la main, labels, prédiction.
+- `tests/test_analyzer.py` : prédiction attendue alignée sur la prédiction symétrique.
+- `my_torch_network_full.nn` : réseau réentraîné avec augmentation.
+- `benchmarks/augment/` : courbes avec et sans augmentation, et en 1024-512-256.
+- `benchmarks/final_*` : historique, scores de test et graphiques du nouveau réseau.
+- `docs/experiments.md`, `docs/decisions.md`, `docs/soutenance.md`, `README.md` : résultats et justification.
+
 ### README | 6.03 | T.BE
 
 - `README.md` : présentation, installation, utilisation, formats des fichiers, reproduction du réseau livré, résultats.

@@ -6,9 +6,10 @@ Questions probables et réponses courtes. Les chiffres viennent de `docs/experim
 
 - Entrée : 773 valeurs (12 plans de 64 cases en one-hot, trait, 4 roques).
 - Architecture : 773 -> 512 -> 256 -> 128 -> 5, ReLU, dropout 0,2 après chaque couche cachée, 561 157 paramètres.
-- Entraînement : Adam (lr 0,001), batch 256, L2 0,0001, cross-entropy, early stopping (patience 5), arrêt seul à l'époque 44.
-- Résultat sur le test, jamais vu pendant les choix : 89,4 % d'accuracy, macro-F1 0,877.
-- Erreur principale : échec confondu avec mat de la même couleur (11 % des "Check White" prédits "Checkmate White").
+- Entraînement : Adam (lr 0,001), batch 256, L2 0,0001, cross-entropy, early stopping (patience 5), train doublé par inversion des couleurs, arrêt seul à l'époque 40.
+- Prédiction : moyenne des réponses sur la position et sur sa version aux couleurs inversées.
+- Résultat sur le test, jamais vu pendant les choix : 92,8 % d'accuracy, macro-F1 0,915 (89,4 % avant la symétrie des couleurs).
+- Erreur principale : échec confondu avec mat de la même couleur (8 % des "Check White" prédits "Checkmate White").
 
 ## Le module
 
@@ -74,6 +75,23 @@ C'est la moyenne des F1 des 5 classes : elle pénalise un réseau qui sacrifie u
 **Le test a-t-il servi à choisir ?**
 Non. Tous les choix se font sur la validation ; le test n'est évalué qu'une fois, sur le réseau final.
 
+## La symétrie des couleurs
+
+**Qu'est-ce que l'inversion des couleurs ?**
+On retourne le plateau de haut en bas, on échange les pièces blanches et noires, le trait et les roques. La position obtenue a exactement le même état, avec l'autre couleur : un "Check White" devient un "Check Black". Sur le vecteur de 773 valeurs, c'est une permutation des cases et des plans, sans recalculer le FEN.
+
+**À quoi sert-elle à l'entraînement ?**
+Augmentation de données : on ajoute au train la version inversée de chaque position, ce qui le double sans rien inventer (chaque nouvelle position est exacte). Le réseau apprend que la couleur ne change pas la logique d'échec et de mat. Gain : 89,8 % -> 92,2 % en validation. La validation et le test ne sont pas augmentés, pour rester comparables.
+
+**Et à la prédiction ?**
+Test-time augmentation : le réseau donne ses probabilités pour la position et pour sa version inversée ; on remet les couleurs à l'endroit et on additionne avant de choisir. Le réseau ne se trompe pas sur les mêmes positions dans les deux versions, la moyenne en rattrape une partie : +1 point. Coût : deux passages au lieu d'un.
+
+**Est-ce que c'est encore de l'apprentissage ?**
+Oui : aucune règle des échecs n'est codée (pas de calcul de coups ni de cases attaquées). On exploite seulement une symétrie des données, comme on retourne des images pour entraîner un réseau de vision.
+
+**Pourquoi ne pas avoir pris le réseau 1024-512-256 ?**
+Avec augmentation, il fait 93,5 % en validation contre 93,2 % : 0,3 point, sous le bruit d'un demi-point, pour 2,6 fois plus de paramètres et une prédiction deux fois plus lente.
+
 ## La parallélisation
 
 **Qu'est-ce qui est parallélisé ?**
@@ -105,4 +123,4 @@ Il voit bien qu'un roi est attaqué, mais un mat demande de vérifier qu'aucune 
 Mesurer la vitesse de calcul dès le premier jour (200 s par époque avant OpenBLAS, 12 s après), fixer la graine de chaque comparaison avant de lancer, se méfier des conclusions sur un sous-échantillon, ajouter les cases attaquées à l'encodage, prévoir une recherche plus guidée qu'aléatoire.
 
 **Ça tourne sur la machine de correction ?**
-Oui, vérifié dans l'image `epitechcontent/epitest-docker` sur un clone propre : `make re`, tests unitaires et fonctionnels, prédiction sur 18 000 positions des 9 sources en 4,3 s. NumPy y utilise la bibliothèque de calcul de référence (6 GFLOP/s contre 329 en local) : la prédiction et un `--train` sur un petit fichier restent rapides, mais l'entraînement complet du réseau livré se fait en local.
+Oui, vérifié dans l'image `epitechcontent/epitest-docker` sur un clone propre : `make re`, tests unitaires et fonctionnels, prédiction sur 18 000 positions des 9 sources en 8,7 s. NumPy y utilise la bibliothèque de calcul de référence (6 GFLOP/s contre 329 en local) : la prédiction et un `--train` sur un petit fichier restent rapides, mais l'entraînement complet du réseau livré se fait en local.

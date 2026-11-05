@@ -11,7 +11,7 @@ Check White
 Nothing
 ```
 
-Le réseau livré obtient **89,4 % d'accuracy et un macro-F1 de 0,877** sur 71 554 positions jamais utilisées pour l'entraîner ni pour le choisir.
+Le réseau livré obtient **92,8 % d'accuracy et un macro-F1 de 0,915** sur 71 554 positions jamais utilisées pour l'entraîner ni pour le choisir.
 
 ## Installation
 
@@ -33,7 +33,7 @@ make tests_run  # tests unitaires et fonctionnels
 
 | Argument | Rôle |
 |---|---|
-| `--predict` | Affiche une prédiction par échiquier, dans l'ordre du fichier. Une réponse attendue en fin de ligne est ignorée. |
+| `--predict` | Affiche une prédiction par échiquier, dans l'ordre du fichier. Une réponse attendue en fin de ligne est ignorée. Le réseau est interrogé sur la position et sur sa version aux couleurs inversées, et les deux réponses sont moyennées. |
 | `--train` | Entraîne le réseau. Chaque ligne doit se terminer par la réponse attendue. |
 | `--save SAVEFILE` | Avec `--train` uniquement : sauvegarde dans `SAVEFILE`. Sans cette option, `LOADFILE` est écrasé. |
 | `LOADFILE` | Fichier `.nn` contenant le réseau. |
@@ -110,7 +110,7 @@ Le dataset n'est pas dans le dépôt : il doit être placé dans `dataset/`, sou
 make
 python3 scripts/prepare_data.py
 ./my_torch_generator configs/basic_network.conf 1
-python3 scripts/train.py basic_network_1.nn --save mon_reseau.nn --history mon_historique.csv
+python3 scripts/train.py basic_network_1.nn --augment --save mon_reseau.nn --history mon_historique.csv
 python3 scripts/evaluate.py mon_reseau.nn --split test --output mon_test.json
 ```
 
@@ -118,7 +118,7 @@ python3 scripts/evaluate.py mon_reseau.nn --split test --output mon_test.json
 |---|---|
 | `prepare_data.py` | `data/dataset.npz` : 715 559 positions après retrait des doublons, découpées en 80 / 10 / 10. Le fichier est identique à chaque exécution. |
 | `my_torch_generator` | Le réseau vierge, avec les graines de la configuration. |
-| `train.py` | L'entraînement : 19 minutes sur 12 cœurs avec OpenBLAS, arrêt automatique par early stopping. |
+| `train.py` | L'entraînement : `--augment` double le train avec les positions aux couleurs inversées ; environ 30 minutes sur 12 cœurs avec OpenBLAS, arrêt automatique par early stopping. |
 | `evaluate.py` | Les scores : accuracy, macro-F1, détail par classe et par nombre de pièces, matrice de confusion. |
 
 Les graines sont fixées, mais le score peut varier légèrement d'une machine à l'autre. L'image `epitechcontent/epitest-docker` calcule environ 50 fois moins vite : l'entraînement complet se fait hors de cette image.
@@ -127,15 +127,15 @@ Pour refaire une expérience : `python3 scripts/search.py NOM` (voir [docs/exper
 
 ## Résultats
 
-Réseau livré : 773 → 512 → 256 → 128 → 5, ReLU, dropout 0,2, Adam (learning rate 0,001), batch 256, L2 0,0001, cross-entropy, early stopping.
+Réseau livré : 773 → 512 → 256 → 128 → 5, ReLU, dropout 0,2, Adam (learning rate 0,001), batch 256, L2 0,0001, cross-entropy, early stopping, train augmenté par inversion des couleurs, prédiction symétrique.
 
 | Classe | F1 sur le test |
 |---|---|
-| Nothing | 0,943 |
-| Checkmate White | 0,871 |
-| Checkmate Black | 0,864 |
-| Check White | 0,860 |
-| Check Black | 0,848 |
+| Nothing | 0,967 |
+| Checkmate Black | 0,906 |
+| Check Black | 0,902 |
+| Check White | 0,899 |
+| Checkmate White | 0,898 |
 
 L'erreur la plus fréquente est de confondre échec et mat de la même couleur. Le réseau repère bien qu'un roi est attaqué, mais il lui est plus difficile de savoir si ce roi peut s'échapper.
 

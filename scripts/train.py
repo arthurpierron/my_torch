@@ -8,7 +8,7 @@ import numpy as np
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
 
-from analyzer import modes
+from analyzer import augment, modes
 from my_torch import optimizers, serialization
 
 
@@ -33,6 +33,7 @@ def main():
     parser.add_argument("--data", default="data/dataset.npz")
     parser.add_argument("--save", required=True, metavar="NN")
     parser.add_argument("--history", metavar="CSV")
+    parser.add_argument("--augment", action="store_true", help="add the color-flipped train positions")
     args = parser.parse_args()
 
     network, _ = modes.load_network(args.network)
@@ -41,6 +42,9 @@ def main():
     modes.seed_dropout(network, rng)
     data = np.load(args.data)
     train = (data["X_train"], data["y_train"])
+    if args.augment:
+        flipped = augment.flip_colors(*train)
+        train = tuple(np.concatenate(pair) for pair in zip(train, flipped))
     val = (data["X_val"], data["y_val"])
     log = HistoryLog(args.history) if args.history else None
 
