@@ -2,12 +2,12 @@
 # Functional tests: run the real my_torch_analyzer binary and check outputs and exit codes.
 # Usage: tests/functional.sh [NETWORK.nn] [DATASET_DIR]
 #   NETWORK.nn   trained network used to report accuracy on DATASET_DIR (default: my_torch_network_full.nn)
-#   DATASET_DIR  dataset with labelled boards (default: DOCS/dataset)
+#   DATASET_DIR  dataset with labelled boards (default: dataset)
 
 cd "$(dirname "$0")/.." || exit 1
 ANALYZER=./my_torch_analyzer
 NETWORK=${1:-my_torch_network_full.nn}
-DATASET=${2:-DOCS/dataset}
+DATASET=${2:-dataset}
 SAMPLE=2000
 TMP=$(mktemp -d)
 trap 'rm -rf "$TMP"' EXIT

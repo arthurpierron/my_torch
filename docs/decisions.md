@@ -4,6 +4,13 @@ Entrée la plus récente en haut. Statuts possibles : `Validée`, `Provisoire`, 
 
 ---
 
+### Dataset dans le dossier dataset/ | T.BE
+
+- **Quoi** : le dataset se trouve dans `dataset/` à la racine ; `configs/data.conf` et `tests/functional.sh` pointent vers ce dossier.
+- **Pourquoi** : c'est l'emplacement du plan et de `.gitignore` ; `configs/data.conf` pointait vers `DOCS/dataset`, un dossier local qui n'existait que sur une machine.
+- **Impact** : mêmes commandes sur les deux machines ; `data/dataset.npz` reste identique (même empreinte md5), car les noms des sources sont relatifs au dossier du dataset.
+- **Avis** : Validée.
+
 ### Rendu sur main à partir de docs/plan | A.PI
 
 - **Quoi** : `docs/plan` reste la branche d'intégration (PR et merges) ; `main` est remise au niveau de `docs/plan` par avance rapide avant le rendu.
