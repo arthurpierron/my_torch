@@ -36,14 +36,14 @@ def main():
     parser.add_argument("--augment", action="store_true", help="add the color-flipped train positions")
     args = parser.parse_args()
 
-    network, _ = modes.load_network(args.network)
+    network, classes = modes.load_network(args.network)
     settings = modes.training_settings(network)
     rng = np.random.default_rng(settings["seed"])
     modes.seed_dropout(network, rng)
     data = np.load(args.data)
     train = (data["X_train"], data["y_train"])
     if args.augment:
-        flipped = augment.flip_colors(*train)
+        flipped = augment.flip_colors(*train, classes)
         train = tuple(np.concatenate(pair) for pair in zip(train, flipped))
     val = (data["X_val"], data["y_val"])
     log = HistoryLog(args.history) if args.history else None

@@ -24,8 +24,8 @@ def flip_inputs(inputs):
     return np.concatenate([planes, side, castling], axis=1)
 
 
-def flip_colors(inputs, targets):
-    return flip_inputs(inputs), LABEL_ORDER[targets]
+def flip_colors(inputs, targets, classes=labels.CLASSES):
+    return flip_inputs(inputs), color_order(classes)[targets]
 
 
 def predict(network, inputs, classes, batch_size):

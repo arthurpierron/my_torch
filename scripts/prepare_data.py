@@ -14,12 +14,14 @@ from analyzer import fen, labels
 SPLITS = ["train", "val", "test"]
 
 
-def read_dataset(dataset_dir):
+def read_dataset(dataset_dirs, classes):
     positions, targets, sources, source_names = [], [], [], []
     seen = set()
     duplicates = 0
-    for path in sorted(glob.glob(os.path.join(dataset_dir, "*", "*.txt"))):
-        name = os.path.relpath(os.path.splitext(path)[0], dataset_dir)
+    paths = [(path, directory) for directory in dataset_dirs
+             for path in sorted(glob.glob(os.path.join(directory, "*", "*.txt")))]
+    for path, directory in paths:
+        name = os.path.relpath(os.path.splitext(path)[0], directory)
         source_names.append(name)
         with open(path) as file:
             for line in file:
@@ -32,7 +34,7 @@ def read_dataset(dataset_dir):
                     continue
                 seen.add(key)
                 positions.append(position)
-                targets.append(labels.to_index(label))
+                targets.append(labels.to_index(label, classes))
                 sources.append(len(source_names) - 1)
     return positions, np.array(targets), np.array(sources), source_names, duplicates
 
@@ -59,13 +61,17 @@ def main():
     if abs(sum(config["ratios"][split] for split in SPLITS) - 1) > 1e-9:
         sys.exit("ratios must sum to 1")
 
-    positions, targets, sources, source_names, duplicates = read_dataset(config["dataset_dir"])
+    dataset_dirs = config["dataset_dir"]
+    if isinstance(dataset_dirs, str):
+        dataset_dirs = [dataset_dirs]
+    classes = config.get("classes", labels.CLASSES)
+    positions, targets, sources, source_names, duplicates = read_dataset(dataset_dirs, classes)
     print(f"positions: {len(positions)} kept, {duplicates} duplicates removed")
     inputs = fen.encode_many(positions)
     rng = np.random.default_rng(config["seed"])
     splits = stratified_split(targets, sources, config["ratios"], rng)
 
-    arrays = {"classes": np.array(labels.CLASSES), "source_names": np.array(source_names)}
+    arrays = {"classes": np.array(classes), "source_names": np.array(source_names)}
     for split, index in splits.items():
         arrays[f"X_{split}"] = inputs[index]
         arrays[f"y_{split}"] = targets[index]

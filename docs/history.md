@@ -4,6 +4,22 @@ Entrée la plus récente en haut, sans date.
 
 ---
 
+### Bonus pat et entraînement parallèle | 8.01-8.02 | A.PI
+
+- `bonus/chess_rules.py` : coups légaux et état d'une position (rien, échec, mat, pat).
+- `bonus/verify_rules.py` : comparaison des règles avec tous les labels d'un dataset.
+- `bonus/generate_stalemates.py` : génération de pats et d'exemples proches étiquetés.
+- `bonus/configs/` : génération, données et réseau à 6 classes.
+- `bonus/my_torch_network_stalemate.nn` : réseau à 6 classes entraîné.
+- `bonus/parallel.py` : entraînement d'un réseau réparti sur plusieurs processus, en mémoire partagée.
+- `bonus/train_parallel.py`, `bonus/benchmark_parallel.py`, `bonus/plot_parallel.py` : entraînement, mesure et graphique.
+- `bonus/test_stalemate.py`, `bonus/test_parallel.py` : tests des deux bonus.
+- `bonus/__init__.py` : `bonus/` importable comme package.
+- `scripts/prepare_data.py` : plusieurs dossiers de données et liste de classes dans la config.
+- `scripts/train.py`, `analyzer/augment.py` : inversion des couleurs pour n'importe quelle liste de classes.
+- `benchmarks/stalemate/`, `benchmarks/parallel_training/` : historiques, mesures et graphiques.
+- `docs/experiments.md`, `docs/decisions.md`, `docs/soutenance.md`, `README.md` : résultats et justification des bonus.
+
 ### Symétrie des couleurs | 5.05 | A.PI
 
 - `analyzer/augment.py` : inversion des couleurs d'une position encodée et prédiction symétrique.

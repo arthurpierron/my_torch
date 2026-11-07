@@ -4,6 +4,20 @@ Entrée la plus récente en haut. Statuts possibles : `Validée`, `Provisoire`, 
 
 ---
 
+### Pat : exemples générés et étiquetés par les règles | A.PI
+
+- **Quoi** : bonus dans `bonus/`. Des règles des échecs écrites par nous (coups légaux, échec) étiquettent des positions générées : 60 000 pats obtenus en faisant grossir de petits pats tirés au hasard, et 60 000 exemples proches (un pat dont une pièce a bougé). Un réseau à 6 classes est entraîné sur le dataset d'origine plus ces positions.
+- **Pourquoi** : le dataset ne contient aucun pat et le sujet le cite en bonus. Les règles sont vérifiées sur les 723 019 labels du dataset ; elles ne servent qu'à étiqueter, la prédiction reste faite par le réseau.
+- **Impact** : 92,9 % des pats retrouvés et 92,7 % sur le dataset d'origine (réseau livré : 92,8 %). Les exemples proches restent difficiles (42,5 %). Le réseau livré à 5 classes n'est pas modifié ; `scripts/prepare_data.py` accepte maintenant plusieurs dossiers et une liste de classes.
+- **Avis** : Provisoire. Les pats générés sont artificiels : le camp qui doit jouer y a 3,1 pièces en moyenne contre 11,4 pour l'adversaire. Des pats tirés de vraies parties seraient un meilleur test.
+
+### Entraînement parallèle par découpage du batch | A.PI
+
+- **Quoi** : bonus `bonus/parallel.py` et `bonus/train_parallel.py`. Chaque batch est réparti entre plusieurs processus qui calculent leurs gradients ; le processus principal les additionne et applique Adam. Poids, gradients et indices sont en mémoire partagée.
+- **Pourquoi** : bonus "parallel computing" du sujet. Des processus plutôt que des threads, car en Python un seul thread exécute du code Python à la fois (GIL) ; la mémoire partagée évite de recopier 2 Mo de poids à chaque batch.
+- **Impact** : x4,2 à 6 processus dans le conteneur de correction, mais seulement x1,4 en local, où la mise à jour Adam centralisée devient le goulot. L'entraînement normal (`scripts/train.py`) n'est pas modifié.
+- **Avis** : Provisoire. Répartir aussi la mise à jour Adam entre les processus est la prochaine étape.
+
 ### Prédiction symétrique | A.PI
 
 - **Quoi** : `--predict` interroge le réseau sur la position et sur sa version aux couleurs inversées, additionne les probabilités (couleurs remises à l'endroit) et choisit la classe la plus probable.
