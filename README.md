@@ -141,6 +141,38 @@ L'erreur la plus fréquente est de confondre échec et mat de la même couleur. 
 
 ![Matrice de confusion du réseau livré sur le test](benchmarks/final_confusion.png)
 
+## Bonus
+
+Tout est dans `bonus/`. Le détail des mesures est dans [docs/experiments.md](docs/experiments.md).
+
+### Pat
+
+`bonus/my_torch_network_stalemate.nn` reconnaît une 6e situation, `Stalemate`, avec le même analyseur :
+
+```
+./my_torch_analyzer --predict bonus/my_torch_network_stalemate.nn chessboards.txt
+```
+
+Le dataset fourni ne contient aucun pat : des règles des échecs écrites pour l'occasion (`bonus/chess_rules.py`, vérifiées sur les 723 019 labels du dataset) étiquettent 60 000 pats générés et 60 000 positions presque identiques qui n'en sont pas. Sur le test, 92,9 % des pats sont retrouvés et le réseau garde 92,7 % sur les positions du dataset d'origine.
+
+```
+python3 bonus/generate_stalemates.py
+python3 scripts/prepare_data.py bonus/configs/data.conf
+./my_torch_generator bonus/configs/stalemate_network.conf 1
+python3 scripts/train.py stalemate_network_1.nn --data bonus/data/stalemate.npz --augment --save bonus/my_torch_network_stalemate.nn
+```
+
+### Entraînement parallèle
+
+`bonus/train_parallel.py` entraîne un seul réseau sur plusieurs processus : chaque batch est réparti entre eux, les gradients sont additionnés et les poids restent en mémoire partagée. Dans l'image `epitechcontent/epitest-docker`, l'entraînement va 4,2 fois plus vite avec 6 processus.
+
+```
+python3 bonus/train_parallel.py basic_network_1.nn --augment --workers 6 --threads 1 --save mon_reseau.nn
+python3 bonus/benchmark_parallel.py --positions 10000 --setups 0x1 2x1 4x1 6x1 --output mesures.csv
+```
+
+![Accélération de l'entraînement selon le nombre de processus](benchmarks/parallel_training/speedup.png)
+
 ## Organisation du dépôt
 
 | Chemin | Contenu |

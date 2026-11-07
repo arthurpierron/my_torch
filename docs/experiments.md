@@ -195,6 +195,33 @@ Chaque section répond à une question, donne le résultat chiffré et la conclu
 - `--train` sur 2 000 positions : 1,6 s par époque.
 - Calcul : NumPy y utilise la bibliothèque de calcul de référence, 6 GFLOP/s contre 329 en local avec OpenBLAS. Un entraînement complet y serait environ 50 fois plus lent ; il se fait en local.
 
+## Bonus : pat (6e classe)
+
+- Question : le réseau peut-il reconnaître le pat, alors que le dataset fourni n'en contient aucun ?
+- Étiquetage (`bonus/chess_rules.py`) : génération des coups légaux (prise en passant, pièces clouées ; le roque n'est jamais le seul coup possible, il est ignoré) et test d'échec. Vérifié sur tout le dataset : les 723 019 labels sont retrouvés sans erreur (`bonus/verify_rules.py dataset`, 19 s). Ces règles ne servent qu'à étiqueter les exemples : la prédiction reste faite par le réseau seul.
+- Génération (`bonus/generate_stalemates.py`, `bonus/configs/stalemate.conf`) : tirer des positions au hasard ne donne qu'environ un pat pour 1 000 essais à 3 ou 4 pièces, quasiment aucun au-delà. On tire donc un petit pat au hasard, puis on ajoute des pièces une par une en ne gardant que les ajouts qui conservent le pat, jusqu'à la taille voulue. 20 000 pats par groupe de 3 à 9, 10 à 19 et 20 à 31 pièces (en moyenne 6,1, 14,5 et 22,7 pièces, contre 6,5, 14,5 et 23,6 dans le dataset), en 12 minutes sur 12 cœurs.
+- Exemples proches : pour chaque pat, une pièce est déplacée jusqu'à obtenir une position qui n'est plus un pat (surtout "Nothing", aussi des échecs et des mats). Sans eux, le réseau pourrait apprendre "position générée = pat" au lieu de la vraie différence.
+- Données (`bonus/configs/data.conf`) : dataset d'origine + 120 000 positions générées, dédoublonnées et découpées 80 / 10 / 10 comme avant (835 336 positions, dont 59 812 pats).
+- Réseau (`bonus/configs/stalemate_network.conf`) : même architecture et mêmes réglages que le réseau livré, 6 sorties, augmentation par inversion des couleurs (le pat reste un pat) et prédiction symétrique. Arrêt à l'époque 42 (meilleure époque 37), 36 minutes.
+- Résultat sur le test : 89,2 % d'accuracy et macro-F1 0,874 sur les 6 classes. Pats : 92,9 % retrouvés (5 556 sur 5 981), précision 63,6 %.
+  - positions du dataset d'origine : 92,7 % (réseau livré : 92,8 %) ; seules 31 sur 71 554 sont prises pour un pat ;
+  - exemples proches : 42,5 % seulement, la moitié est prise pour un pat.
+- Lecture : le réseau reconnaît très bien la forme d'un pat (roi bloqué, pièces adverses qui contrôlent les cases autour) sans perdre en qualité sur les 5 classes d'origine. Il ne sait pas en revanche trancher quand une seule pièce bouge et rouvre une case : il faudrait vérifier chaque coup, ce que l'encodage ne montre pas directement. Autre limite : les pats générés sont artificiels, le camp qui doit jouer y a 3,1 pièces en moyenne contre 11,4 pour l'adversaire.
+- Utilisation : `./my_torch_analyzer --predict bonus/my_torch_network_stalemate.nn FICHIER` (l'analyzer lit les classes dans le réseau). Reproduire : `python3 bonus/generate_stalemates.py`, `python3 scripts/prepare_data.py bonus/configs/data.conf`, `./my_torch_generator bonus/configs/stalemate_network.conf 1`, puis `python3 scripts/train.py stalemate_network_1.nn --data bonus/data/stalemate.npz --augment --save bonus/my_torch_network_stalemate.nn --history benchmarks/stalemate/history.csv`.
+- Graphiques : [loss](../benchmarks/stalemate/loss.png), [accuracy](../benchmarks/stalemate/accuracy.png), [confusion](../benchmarks/stalemate/confusion.png).
+
+## Bonus : entraînement parallèle d'un seul réseau
+
+- Question : peut-on accélérer un entraînement, et pas seulement lancer plusieurs entraînements en même temps ?
+- Méthode (`bonus/parallel.py`) : chaque batch est découpé entre N processus. Chacun calcule les gradients de sa part, pondérés par sa taille ; le processus principal les additionne et applique Adam. Poids, gradients et indices du batch sont en mémoire partagée : rien n'est recopié entre deux batchs, seuls de petits messages passent par des pipes. `ParallelNetwork` hérite de `Network`, donc l'early stopping, les schedules et l'historique restent ceux du module.
+- Vérification : sur un batch identique, les poids après mise à jour sont les mêmes qu'avec un seul processus (`bonus/test_parallel.py`).
+- Protocole (`bonus/benchmark_parallel.py`) : une époque sur 10 000 positions (conteneur) ou 50 000 (local), réseau livré 512-256-128, 1 thread de calcul par processus.
+- Conteneur `epitechcontent/epitest-docker` (calcul sans multithread) : 1 processus 8,3 s ; 2 processus 4,5 s (x1,9) ; 4 processus 2,5 s (x3,3) ; 6 processus 2,0 s (x4,2) ; au-delà, plus de gain.
+- Local (OpenBLAS) : x1,2 à 2 processus, x1,4 à 4. Un seul processus avec 12 threads va aussi vite qu'avec 1 : sur des matrices de cette taille, OpenBLAS ne parallélise presque rien.
+- Lecture : par batch, la passe avant et arrière coûte 10,7 ms (partagée entre les processus) et la mise à jour Adam 3,8 ms (faite par le seul processus principal). Plus il y a de processus, plus cette partie non parallèle et les échanges pèsent (loi d'Amdahl) ; dans le conteneur, le calcul est 50 fois plus lent, donc la part parallélisable domine.
+- Pour aller plus loin : répartir aussi la mise à jour Adam entre les processus (chacun sa tranche de poids).
+- Graphique : [speedup](../benchmarks/parallel_training/speedup.png). Mesures : `benchmarks/parallel_training/epitest.csv`, `benchmarks/parallel_training/local.csv`.
+
 ## Si c'était à refaire
 
 - Mesurer la vitesse de calcul dès le premier jour : NumPy utilisait la bibliothèque de calcul de référence, une époque prenait 200 s au lieu de 12 s avec OpenBLAS. Tout le calendrier d'expériences en dépendait.

@@ -92,6 +92,17 @@ Oui : aucune règle des échecs n'est codée (pas de calcul de coups ni de cases
 **Pourquoi ne pas avoir pris le réseau 1024-512-256 ?**
 Avec augmentation, il fait 93,5 % en validation contre 93,2 % : 0,3 point, sous le bruit d'un demi-point, pour 2,6 fois plus de paramètres et une prédiction deux fois plus lente.
 
+## Le bonus pat
+
+**Comment le réseau apprend-il le pat sans pat dans le dataset ?**
+On en fabrique. Des règles des échecs écrites par nous (coups légaux, échec) étiquettent des positions : on tire un petit pat au hasard puis on ajoute des pièces une par une tant que la position reste un pat. 60 000 pats de 3 à 31 pièces, plus 60 000 exemples proches (une pièce déplacée, ce n'est plus un pat) pour que le réseau apprenne la vraie différence.
+
+**Les règles ne font-elles pas le travail à la place du réseau ?**
+Non : elles ne servent qu'à étiqueter les exemples d'entraînement, comme le "regular algorithm" que cite le sujet. En prédiction, seul le réseau répond. Les règles sont vérifiées sur les 723 019 labels du dataset, sans erreur.
+
+**Résultat ?**
+92,9 % des pats retrouvés, et 92,7 % sur le dataset d'origine (le réseau livré fait 92,8 %) : apprendre le pat ne dégrade pas le reste. Limite : sur les exemples proches, 42,5 % seulement ; distinguer un pat d'une position où une seule case se libère demande de vérifier chaque coup.
+
 ## La parallélisation
 
 **Qu'est-ce qui est parallélisé ?**
@@ -100,8 +111,11 @@ La recherche d'hyperparamètres : les essais sont indépendants, `scripts/search
 **Quel gain ?**
 2,1 fois plus rapide sur 4 essais (57 s contre 119 s). La recherche aléatoire a fait 39 minutes d'entraînement en 7 minutes.
 
-**Pourquoi pas un seul entraînement en parallèle ?**
-NumPy parallélise déjà les produits de matrices, mais mal sur des petites matrices. Plusieurs entraînements à peu de threads occupent mieux les 12 cœurs. Répartir un batch sur plusieurs processus est un bonus non fait.
+**Et un seul entraînement en parallèle ?**
+C'est le bonus `bonus/parallel.py` : chaque batch est découpé entre plusieurs processus, chacun calcule les gradients de sa part, le processus principal les additionne et met à jour les poids avec Adam. Poids et gradients sont en mémoire partagée, donc rien n'est recopié entre deux batchs. Un test vérifie que les poids obtenus sont les mêmes qu'avec un seul processus.
+
+**Quel gain pour un seul entraînement ?**
+Dans le conteneur de correction, où NumPy n'utilise qu'un cœur : x1,9 à 2 processus, x3,3 à 4, x4,2 à 6, puis plus rien. En local, seulement x1,4 : le calcul y est déjà 50 fois plus rapide, et la partie non parallèle (mise à jour Adam, 3,8 ms sur 14,5 ms par batch, et les échanges) limite le gain : c'est la loi d'Amdahl. La suite logique serait de répartir aussi la mise à jour Adam.
 
 ## Le suivi et les fichiers
 
