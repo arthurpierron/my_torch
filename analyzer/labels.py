@@ -21,7 +21,3 @@ def to_indices(labels, classes=CLASSES):
 
 def to_label(index, classes=CLASSES):
     return classes[index]
-
-
-def to_medium(label):
-    return label.split()[0]
