@@ -1,6 +1,6 @@
 # Expériences et justification des hyperparamètres
 
-Chaque section répond à une question, donne le résultat chiffré et la conclusion. Les graphiques sont produits à partir des fichiers de `benchmarks/` avec `scripts/plot.py` (`curves` pour les courbes, `confusion` et `classes` pour les rapports de test, `search` pour la recherche aléatoire, `parallel` pour les temps). matplotlib est fourni par l'image `epitechcontent/epitest-docker`, qui peut servir à les régénérer sans rien installer.
+Chaque section répond à une question, donne le résultat chiffré et la conclusion. Le résumé des choix et leur chronologie sont dans [hyperparametres.md](hyperparametres.md). Les graphiques sont produits à partir des fichiers de `benchmarks/` avec `scripts/plot.py` (`curves` pour les courbes, `confusion` et `classes` pour les rapports de test, `search` pour la recherche aléatoire, `parallel` pour les temps). matplotlib est fourni par l'image `epitechcontent/epitest-docker`, qui peut servir à les régénérer sans rien installer.
 
 ## Protocole commun
 
@@ -139,7 +139,7 @@ Chaque section répond à une question, donne le résultat chiffré et la conclu
 - Batch : 256. Compromis entre vitesse (moins de pas par époque) et qualité ; les essais aléatoires ne montrent pas de taille clairement meilleure.
 - Régularisation : dropout 0,2 + L2 0,0001 + early stopping (patience 5). Sans eux, 99,3 % sur le train contre 70,7 % en validation sur 20 % des données.
 - Données : train augmenté par inversion des couleurs, prédiction symétrique (voir "Symétrie des couleurs").
-- Époques : 100 au maximum, l'early stopping décide. La baseline progressait encore à l'époque 30 ; avec 100, le réseau livré s'arrête seul à l'époque 44 (meilleure époque 39).
+- Époques : 100 au maximum, l'early stopping décide. La baseline progressait encore à l'époque 30 ; avec 100, le réseau livré s'arrête seul à l'époque 40 (meilleure époque 35).
 
 ## Taille du réseau sur le dataset complet
 
