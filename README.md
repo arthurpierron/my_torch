@@ -187,6 +187,7 @@ python3 bonus/benchmark_parallel.py --positions 10000 --setups 0x1 2x1 4x1 6x1 -
 
 ## Documentation
 
+- [docs/hyperparametres.md](docs/hyperparametres.md) : le choix de chaque hyperparamètre en une ligne, et la chronologie des changements.
 - [docs/experiments.md](docs/experiments.md) : chaque expérience, avec son protocole, ses résultats, ses graphiques et sa conclusion.
 - [docs/decisions.md](docs/decisions.md) : les choix techniques et leurs raisons.
 - [docs/soutenance.md](docs/soutenance.md) : questions probables et réponses courtes.

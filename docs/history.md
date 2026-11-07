@@ -4,6 +4,12 @@ Entrée la plus récente en haut, sans date.
 
 ---
 
+### Résumé des hyperparamètres | 6.04 | A.PI
+
+- `docs/hyperparametres.md` : création, chaque hyperparamètre retenu avec sa raison et la chronologie des changements.
+- `docs/experiments.md` : lien vers le résumé, époque d'arrêt du réseau livré corrigée.
+- `README.md` : lien vers le résumé.
+
 ### Nettoyage | 7.02 | A.PI
 
 - `scripts/plot.py` : suppression de `write_history`, jamais appelée (l'historique est écrit par `scripts/train.py`).
