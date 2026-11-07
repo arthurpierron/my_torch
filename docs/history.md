@@ -4,6 +4,12 @@ Entrée la plus récente en haut, sans date.
 
 ---
 
+### Nettoyage | 7.02 | A.PI
+
+- `scripts/plot.py` : suppression de `write_history`, jamais appelée (l'historique est écrit par `scripts/train.py`).
+- `analyzer/labels.py`, `tests/test_labels.py` : suppression de `to_medium` et de son test, jamais utilisée hors des tests.
+- `benchmarks/`, `bonus/`, `scripts/` : suppression des `.gitkeep` devenus inutiles.
+
 ### Bonus pat et entraînement parallèle | 8.01-8.02 | A.PI
 
 - `bonus/chess_rules.py` : coups légaux et état d'une position (rien, échec, mat, pat).

@@ -23,13 +23,6 @@ SEARCH_PANELS = [
 ]
 
 
-def write_history(history, path):
-    with open(path, "w", newline="") as file:
-        writer = csv.DictWriter(file, fieldnames=HISTORY_COLUMNS, extrasaction="ignore")
-        writer.writeheader()
-        writer.writerows(history)
-
-
 def read_history(path):
     with open(path, newline="") as file:
         rows = list(csv.DictReader(file))
