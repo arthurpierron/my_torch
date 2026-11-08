@@ -4,6 +4,10 @@ Entrée la plus récente en haut, sans date.
 
 ---
 
+### Configuration complète dans le README | 6.03 | A.PI
+
+- `README.md` : exemples complets de `.conf` et `train.conf`, paramètres de chaque optimiseur, schedule et couche, `data.conf`, `search.conf` et options des scripts.
+
 ### Résumé des hyperparamètres | 6.04 | A.PI
 
 - `docs/hyperparametres.md` : création, chaque hyperparamètre retenu avec sa raison et la chronologie des changements.
