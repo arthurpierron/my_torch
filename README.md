@@ -61,25 +61,144 @@ En cas d'erreur (argument invalide, fichier absent, réseau corrompu ou incompat
 
 ### Configuration d'un réseau (`.conf`, JSON)
 
-Voir [configs/basic_network.conf](configs/basic_network.conf).
+Tout ce qui définit un réseau se règle ici, sans toucher au code. Exemple complet, le réseau livré ([configs/basic_network.conf](configs/basic_network.conf)) :
+
+```json
+{
+    "seed": 42,
+    "input_size": 773,
+    "classes": ["Nothing", "Check White", "Check Black", "Checkmate White", "Checkmate Black"],
+    "layers": [
+        {"type": "dense", "size": 512, "initializer": "he_normal"},
+        {"type": "relu"},
+        {"type": "dropout", "rate": 0.2},
+        {"type": "dense", "size": 256, "initializer": "he_normal"},
+        {"type": "relu"},
+        {"type": "dropout", "rate": 0.2},
+        {"type": "dense", "size": 128, "initializer": "he_normal"},
+        {"type": "relu"},
+        {"type": "dropout", "rate": 0.2},
+        {"type": "dense", "size": 5, "initializer": "he_normal"}
+    ],
+    "loss": {"name": "cross_entropy"},
+    "training": "train.conf"
+}
+```
 
 | Clé | Contenu |
 |---|---|
 | `seed` | Graine de base. Le réseau numéro `i` utilise `seed + i`. |
-| `input_size` | Nombre d'entrées (773 pour l'analyseur). |
-| `classes` | Noms des sorties, dans l'ordre. |
-| `layers` | Liste des couches, voir ci-dessous. |
-| `loss` | `{"name": "cross_entropy"}` (avec `class_weights` en option) ou `{"name": "mse"}`. |
+| `input_size` | Nombre d'entrées. Doit rester à 773 pour l'analyseur. |
+| `classes` | Noms des sorties, dans l'ordre. La dernière couche `dense` doit avoir autant de neurones. |
+| `layers` | Liste des couches, dans l'ordre, voir ci-dessous. Le nombre de couches et de neurones est libre. |
+| `loss` | `{"name": "cross_entropy"}` ou `{"name": "mse"}`. La cross-entropy accepte `class_weights`, une liste d'un poids par classe, par exemple `[0.5, 1.0, 1.0, 1.5, 1.5]`. |
 | `training` | Fichier des réglages d'entraînement, relatif au `.conf`. |
 
 | Type de couche | Paramètres |
 |---|---|
-| `dense` | `size`, `initializer` : `he_normal`, `he_uniform`, `xavier_normal`, `xavier_uniform`, `lecun_normal`, `lecun_uniform`, ou `uniform` avec `limit` |
+| `dense` | `size` (nombre de neurones), `initializer` : `he_normal`, `he_uniform`, `xavier_normal`, `xavier_uniform`, `lecun_normal`, `lecun_uniform`, ou `uniform` avec `limit` |
 | `relu`, `sigmoid`, `tanh` | aucun |
-| `leaky_relu` | `alpha` |
-| `dropout` | `rate` |
+| `leaky_relu` | `alpha`, la pente pour les valeurs négatives (par exemple 0.01) |
+| `dropout` | `rate`, la part de neurones éteints pendant l'entraînement, entre 0 et 1 exclu |
 
-Les réglages d'entraînement ([configs/train.conf](configs/train.conf)) contiennent `seed`, `batch_size`, `epochs`, `patience`, `val_ratio`, `optimizer` (`adam` ou `sgd` et leurs paramètres) et `schedule` (`constant`, `step_decay` ou `cosine`).
+Par exemple, pour passer une couche en tanh avec l'initialisation adaptée, ou en LeakyReLU :
+
+```json
+{"type": "dense", "size": 512, "initializer": "xavier_normal"},
+{"type": "tanh"},
+```
+
+```json
+{"type": "dense", "size": 512, "initializer": "he_normal"},
+{"type": "leaky_relu", "alpha": 0.01},
+```
+
+### Réglages d'entraînement (`train.conf`, JSON)
+
+Exemple, les réglages du réseau livré ([configs/train.conf](configs/train.conf)) :
+
+```json
+{
+    "seed": 42,
+    "batch_size": 256,
+    "epochs": 100,
+    "patience": 5,
+    "val_ratio": 0.1,
+    "optimizer": {
+        "name": "adam",
+        "learning_rate": 0.001,
+        "beta1": 0.9,
+        "beta2": 0.999,
+        "epsilon": 1e-8,
+        "weight_decay": 0.0001
+    },
+    "schedule": {
+        "name": "constant"
+    }
+}
+```
+
+| Clé | Contenu |
+|---|---|
+| `seed` | Graine du mélange des données et du dropout. |
+| `batch_size` | Nombre de positions par mise à jour des poids. |
+| `epochs` | Nombre maximum de passages sur les données. |
+| `patience` | Early stopping : arrêt après ce nombre d'époques sans amélioration de la loss de validation, puis retour aux meilleurs poids. |
+| `val_ratio` | Avec `--train` seulement : part du fichier gardée pour la validation, entre 0 et 1 exclu. |
+| `optimizer` | `adam` avec `learning_rate`, `beta1`, `beta2`, `epsilon`, `weight_decay` ; ou `sgd` avec `learning_rate`, `momentum`, `weight_decay`. `weight_decay` est la régularisation L2 (0 pour la désactiver). Tous les paramètres sont obligatoires. |
+| `schedule` | Évolution du learning rate : `constant` ; `step_decay` avec `step_size` (nombre d'époques) et `factor` (multiplicateur) ; `cosine` (baisse progressive du learning rate vers 0 au fil des époques). |
+
+Par exemple, SGD avec momentum et un learning rate divisé par 2 toutes les 10 époques :
+
+```json
+"optimizer": {"name": "sgd", "learning_rate": 0.01, "momentum": 0.9, "weight_decay": 0.0001},
+"schedule": {"name": "step_decay", "step_size": 10, "factor": 0.5}
+```
+
+Une configuration s'applique à un **nouveau** réseau : modifier un `.conf` ne change pas un `.nn` déjà créé. Après une modification, il faut régénérer puis réentraîner :
+
+```
+./my_torch_generator configs/basic_network.conf 1
+python3 scripts/train.py basic_network_1.nn --augment --save mon_reseau.nn
+```
+
+Les réglages d'entraînement sont copiés dans le `.nn` à sa génération : `--train` les relit depuis le réseau, et ne lit `configs/train.conf` que si le réseau n'en contient pas.
+
+### Préparation des données (`data.conf`, JSON)
+
+[configs/data.conf](configs/data.conf), lu par `scripts/prepare_data.py` :
+
+| Clé | Contenu |
+|---|---|
+| `dataset_dir` | Dossier des positions (`dataset`), ou liste de dossiers. Chaque dossier contient `*/*.txt`. |
+| `output` | Fichier produit (`data/dataset.npz`). |
+| `seed` | Graine du découpage. |
+| `ratios` | Parts de `train`, `val` et `test`, de somme 1. |
+| `classes` | Optionnel : liste des classes, par défaut les 5 du sujet (le bonus pat en ajoute une). |
+
+### Recherche d'hyperparamètres (`search.conf`, JSON)
+
+[configs/search.conf](configs/search.conf), lu par `scripts/search.py` :
+
+| Clé | Contenu |
+|---|---|
+| `data`, `output_dir`, `network` | Dataset préparé, dossier des résultats, configuration de réseau servant de modèle. |
+| `subset`, `workers`, `threads`, `seed` | Part des données utilisée, nombre de processus, threads de calcul par processus, graine. |
+| `base` | Réglages communs à tous les essais : `hidden` (liste des tailles de couches), `activation`, `alpha`, `initializer`, `dropout` (0 pour aucune), `learning_rate`, `batch_size`, `weight_decay`, `loss` (`cross_entropy`, `balanced_cross_entropy` ou `mse`), `epochs`, et en option `patience` et `schedule`. |
+| `experiments` | Comparaisons nommées : chaque variante ne donne que ce qui change par rapport à `base`. |
+| `random` | Recherche aléatoire : `trials` (nombre d'essais) et `space`, une liste de valeurs par réglage ou `{"log_uniform": [min, max]}` ; `hidden_layers` et `neurons` donnent le nombre et la taille des couches. |
+
+Par exemple, une nouvelle comparaison de trois activations, lancée avec `python3 scripts/search.py mes_activations` :
+
+```json
+"experiments": {
+    "mes_activations": [
+        {"name": "relu"},
+        {"name": "tanh", "activation": "tanh", "initializer": "xavier_normal"},
+        {"name": "leaky_relu", "activation": "leaky_relu", "alpha": 0.05}
+    ]
+}
+```
 
 ### Réseau (`.nn`)
 
@@ -124,6 +243,15 @@ python3 scripts/evaluate.py mon_reseau.nn --split test --output mon_test.json
 Les graines sont fixées, mais le score peut varier légèrement d'une machine à l'autre. L'image `epitechcontent/epitest-docker` calcule environ 50 fois moins vite : l'entraînement complet se fait hors de cette image.
 
 Pour refaire une expérience : `python3 scripts/search.py NOM` (voir [docs/experiments.md](docs/experiments.md)).
+
+Options des scripts :
+
+| Commande | Options |
+|---|---|
+| `scripts/prepare_data.py [CONFIG]` | Configuration des données, `configs/data.conf` par défaut. |
+| `scripts/train.py RESEAU --save NN` | `--data` (dataset préparé), `--history CSV` (courbes écrites à chaque époque), `--augment` (ajoute les positions aux couleurs inversées). |
+| `scripts/evaluate.py RESEAU` | `--data`, `--split` (`train`, `val` ou `test`, `val` par défaut), `--output JSON`, `--plain` (sans la prédiction symétrique). |
+| `scripts/search.py EXPERIENCE` | `--config`, `--workers`, `--threads`, `--subset`, `--output-dir` : remplacent les valeurs de `search.conf`. |
 
 ## Résultats
 
